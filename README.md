@@ -1,32 +1,28 @@
-<div align="center">
-
-<img src="logo.svg" alt="FraudGuard AI Logo" width="140" height="140" />
+<p align="left">
+  <img src="logo.svg" alt="FraudGuard AI Logo" width="100" height="100" />
+</p>
 
 # FraudGuard AI
-### **Autonomous Real-Time Payment Fraud Prevention Sentinel**
+**Autonomous Real-Time Payment Fraud Prevention Sentinel**
 
-<br />
+**Event**: Hexaware MAVERICKS HACKATHON 2026  
+**Team**: BRO CODE  
+**Team Lead**: Pratheep S  
+**Core Engineers**: Mahilesh A, Logithkumar K R, Rithikeswaran M
 
-### 🏆 **Hexaware MAVERICKS HACKATHON 2026**
-#### 🛡️ **Engineered by Team BRO CODE** • *Team Lead: Pratheep S*
+[![Build Status](https://img.shields.io/badge/Build-Passing-10B981?style=flat&logo=github-actions&logoColor=white)](https://github.com)
+[![Test Suite](https://img.shields.io/badge/Tests-29%20Passed-10B981?style=flat&logo=pytest&logoColor=white)](https://pytest.org)
+[![Coverage](https://img.shields.io/badge/Coverage-78.9%25-10B981?style=flat&logo=codecov&logoColor=white)](https://pytest.org)
+[![SLA Execution](https://img.shields.io/badge/SLA_Latency-%3C1ms%20Actual%20(%3C85ms%20SLA)-F59E0B?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![ISO 20022](https://img.shields.io/badge/ISO_20022-pacs.008%20%2F%20pacs.002-6366F1?style=flat&logo=blueprint&logoColor=white)](https://www.iso20022.org)
+[![Compliance](https://img.shields.io/badge/Compliance-DPDP%20Act%202023%20%26%20RBI-0EA5E9?style=flat&logo=security&logoColor=white)](https://meity.gov.in)
+[![License](https://img.shields.io/badge/License-Apache%202.0-374151?style=flat)](https://opensource.org/licenses/Apache-2.0)
 
-<br />
+---
 
-[![Build Status](https://img.shields.io/badge/Build-Passing-10B981?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com)
-[![Test Suite](https://img.shields.io/badge/Tests-29%20Passed-10B981?style=for-the-badge&logo=pytest&logoColor=white)](https://pytest.org)
-[![Coverage](https://img.shields.io/badge/Coverage-78.9%25-10B981?style=for-the-badge&logo=codecov&logoColor=white)](https://pytest.org)
-[![SLA Execution](https://img.shields.io/badge/SLA_Latency-%3C1ms%20Actual%20(%3C85ms%20SLA)-F59E0B?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![ISO 20022](https://img.shields.io/badge/ISO_20022-pacs.008%20%2F%20pacs.002-6366F1?style=for-the-badge&logo=blueprint&logoColor=white)](https://www.iso20022.org)
-[![Compliance](https://img.shields.io/badge/Compliance-DPDP%20Act%202023%20%26%20RBI-0EA5E9?style=for-the-badge&logo=security&logoColor=white)](https://meity.gov.in)
-[![License](https://img.shields.io/badge/License-Apache%202.0-374151?style=for-the-badge)](https://opensource.org/licenses/Apache-2.0)
-
-<br />
-
-**An autonomous, real-time payment fraud prevention sentinel uniting 7-signal vector cosine fingerprinting, NetworkX multi-hop mule ring graph traversal, ISO 20022 in-line switch interceptors, and automated Core Banking System (CBS) debit liens.**
+An autonomous, real-time payment fraud prevention sentinel uniting 7-signal vector cosine fingerprinting, NetworkX multi-hop mule ring graph traversal, ISO 20022 in-line switch interceptors, and automated Core Banking System (CBS) debit liens.
 
 [Live Hub](http://localhost:8088/) • [Campaign Radar](http://localhost:8088/campaign_dashboard.html) • [Mobile Simulator](http://localhost:8088/mobile_simulator.html) • [Interactive API Docs](http://localhost:8088/docs) • [Architecture Guide](ARCHITECTURE.md) • [Enterprise Integrations](INTEGRATIONS.md)
-
-</div>
 
 ---
 
