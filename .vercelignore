@@ -1,8 +1,9 @@
-frontend/
-backend/
-fraudguard-dashboard/
-ui-kit/
-node_modules/
 .git/
 .venv/
+.pytest_cache/
+.local/
+backend/
+tests/
+node_modules/
 __pycache__/
+*.pyc
