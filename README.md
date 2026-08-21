@@ -153,7 +153,7 @@ hexaware-hackathon/
 ### 4.1 7-Dimensional Vector Embedding & Normalization
 Incoming payments are mapped into a continuous 7-dimensional behavioral feature space $\mathbf{x} \in \mathbb{R}^7$:
 
-$$\mathbf{x} = \Big[ x_{\text{velocity}},\, x_{\text{amount\_multiplier}},\, x_{\Delta t}^{-1},\, x_{\text{geo\_jump}},\, x_{\text{drain\_rate}},\, x_{\text{fan\_out}},\, x_{\text{hop\_depth}} \Big]$$
+$$\mathbf{x} = \Big[ x_{\text{velocity}},\, x_{\text{amount\_mult}},\, x_{\Delta t}^{-1},\, x_{\text{geo\_jump}},\, x_{\text{drain\_rate}},\, x_{\text{fan\_out}},\, x_{\text{hop\_depth}} \Big]$$
 
 Normalized to unit Euclidean length ($L_2$ norm) using NumPy:
 
