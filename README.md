@@ -2,9 +2,11 @@
 
 <div align="center">
 
+[![Hackathon](https://img.shields.io/badge/Hexaware-MAVERICKS%20HACKATHON%202026-0EA5E9?style=for-the-badge)](https://hexaware.com)
+[![Team](https://img.shields.io/badge/Team-BRO%20CODE-6366F1?style=for-the-badge)](https://github.com)
 [![Build Status](https://img.shields.io/badge/Build-Passing-10B981?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com)
 [![Test Suite](https://img.shields.io/badge/Tests-29%20Passed-10B981?style=for-the-badge&logo=pytest&logoColor=white)](https://pytest.org)
-[![Coverage](https://img.shields.io/badge/Coverage-78.6%25-10B981?style=for-the-badge&logo=codecov&logoColor=white)](https://pytest.org)
+[![Coverage](https://img.shields.io/badge/Coverage-78.9%25-10B981?style=for-the-badge&logo=codecov&logoColor=white)](https://pytest.org)
 [![SLA Execution](https://img.shields.io/badge/SLA_Latency-%3C1ms%20Actual%20(%3C85ms%20SLA)-F59E0B?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![ISO 20022](https://img.shields.io/badge/ISO_20022-pacs.008%20%2F%20pacs.002-6366F1?style=for-the-badge&logo=blueprint&logoColor=white)](https://www.iso20022.org)
 [![Compliance](https://img.shields.io/badge/Compliance-DPDP%20Act%202023%20%26%20RBI-0EA5E9?style=for-the-badge&logo=security&logoColor=white)](https://meity.gov.in)
@@ -260,7 +262,23 @@ python3 simulate_stream.py
 
 ---
 
-## 9. License & Attribution
+## 9. Authors & Engineering Team
+
+**FraudGuard AI** was designed and engineered by **Team BRO CODE** for the **Hexaware MAVERICKS HACKATHON 2026**.
+
+| Name | Role | Core Contributions |
+| :--- | :--- | :--- |
+| **Pratheep S** | **Team Lead & Core Architect** | Decision Sentinel Engine, 7-Signal Vector Embedding Math, NetworkX Graph Pipeline, Enterprise In-Line Gateway & Latency Benchmarks |
+| **Mahilesh A** | **Core Engineer** | Security, DPDP Act 2023 Compliance Tokenization, RFC 8785 Audit Signer & ISO 20022 Engine |
+| **Logithkumar K R** | **Core Engineer** | Core Banking System (CBS) Lien Dispatcher, Cryptographic Webhook Integrations & SDKs |
+| **Rithikeswaran M** | **Core Engineer** | Interactive Web Portals, Telemetry WebSocket Streaming & DevOps Containerization |
+
+---
+
+## 10. License & Attribution
 
 * **Project**: FraudGuard AI — Autonomous Real-Time Payment Fraud Sentinel
-* **License**: Apache 2.0 / MIT Open Source
+* **Team**: BRO CODE
+* **Event**: Hexaware MAVERICKS HACKATHON 2026
+* **License**: Apache 2.0 Open Source (see [LICENSE](LICENSE))
+
