@@ -1,0 +1,8 @@
+frontend/
+backend/
+fraudguard-dashboard/
+ui-kit/
+node_modules/
+.git/
+.venv/
+__pycache__/

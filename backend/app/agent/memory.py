@@ -1,6 +1,9 @@
 import json
+import logging
 from sqlalchemy.orm import Session
 from app.models import ChatMessage
+
+logger = logging.getLogger(__name__)
 
 def save_chat_message(db: Session, session_id: str, role: str, content: str, action_data: dict = None):
     msg = ChatMessage(
@@ -22,7 +25,8 @@ def get_session_messages(db: Session, session_id: str):
         if m.action_data:
             try:
                 data = json.loads(m.action_data)
-            except Exception:
+            except (json.JSONDecodeError, TypeError) as e:
+                logger.warning(f"Failed to deserialize action_data for chat message {m.id}: {e}")
                 data = None
         result.append({
             "id": m.id,

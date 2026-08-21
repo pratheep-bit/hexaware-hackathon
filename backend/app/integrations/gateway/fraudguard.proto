@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package fraudguard.v1;
+
+option go_package = "github.com/hexaware/fraudguard/v1;fraudguardv1";
+option java_package = "com.hexaware.fraudguard.v1";
+
+service PaymentFraudSentinel {
+  // Sub-millisecond synchronous in-line transaction scoring
+  rpc EvaluateTransaction (TransactionEvaluationRequest) returns (TransactionEvaluationResponse);
+  
+  // Account status protocol
+  rpc FreezeAccountNode (AccountFreezeRequest) returns (AccountFreezeResponse);
+  
+  // Real-time telemetry health stream
+  rpc StreamTelemetry (TelemetryStreamRequest) returns (stream TelemetryEvent);
+}
+
+message TransactionEvaluationRequest {
+  string txn_id = 1;
+  string sender_id = 2;
+  string receiver_id = 3;
+  double amount = 4;
+  double historical_avg_amount = 5;
+  int32 transactions_last_hour = 6;
+  double seconds_since_last_txn = 7;
+  double geo_jump_km = 8;
+  string sender_name = 9;
+  string receiver_name = 10;
+  string device_attestation_hash = 11;
+}
+
+message RuleScore {
+  string rule_name = 1;
+  double score = 2;
+  bool triggered = 3;
+  string description = 4;
+}
+
+message TransactionEvaluationResponse {
+  string txn_id = 1;
+  string decision = 2; // "ALLOW", "STEP_UP", "BLOCK"
+  double risk_score = 3;
+  double latency_ms = 4;
+  double cosine_similarity = 5;
+  string matched_campaign_id = 6;
+  string matched_campaign_name = 7;
+  string xai_reason = 8;
+  repeated RuleScore triggered_rules = 9;
+  repeated double feature_vector = 10;
+  int32 network_hop_depth = 11;
+  bool is_sink_path = 12;
+  string iso20022_status_code = 13; // "ACTC" (Accepted) or "RJCT" (Rejected)
+}
+
+message AccountFreezeRequest {
+  string account_id = 1;
+  string reason = 2;
+}
+
+message AccountFreezeResponse {
+  string account_id = 1;
+  string status = 2;
+  bool is_frozen = 3;
+  string message = 4;
+}
+
+message TelemetryStreamRequest {
+  string client_id = 1;
+}
+
+message TelemetryEvent {
+  string event_type = 1;
+  string payload_json = 2;
+  string timestamp = 3;
+}

@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FraudGuard AI — Real-Time Payment Interception Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans:['Plus Jakarta Sans','Inter','sans-serif'], mono:['JetBrains Mono','monospace'] } } }
+    }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      background-color: #F8FAFC;
+      background-image: radial-gradient(at 50% 0%, rgba(99,102,241,0.06) 0px, transparent 60%),
+        linear-gradient(to right, rgba(0,0,0,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans','Inter',sans-serif;
+      min-height: 100vh;
+    }
+    .iphone-pro {
+      width: 356px; height: 670px;
+      background: #0F172A; border-radius: 50px; padding: 9px;
+      position: relative;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.15) inset, 0 0 0 4px #CBD5E1,
+        0 20px 40px -15px rgba(15,23,42,0.18), 0 35px 70px -20px rgba(15,23,42,0.22);
+      transition: transform 0.25s ease;
+    }
+    .iphone-pro:hover { transform: translateY(-3px); }
+    .iphone-pro::before {
+      content:''; position:absolute; left:-5px; top:100px;
+      width:4px; height:28px; background:#64748B; border-radius:3px 0 0 3px;
+      box-shadow: 0 40px 0 #64748B, 0 80px 0 #64748B;
+    }
+    .iphone-pro::after {
+      content:''; position:absolute; right:-5px; top:130px;
+      width:4px; height:50px; background:#64748B; border-radius:0 3px 3px 0;
+    }
+    .iphone-screen {
+      width:100%; height:100%; background:#FFFFFF; border-radius:42px;
+      overflow:hidden !important; position:relative;
+      display:flex; flex-direction:column;
+      user-select:none; -webkit-font-smoothing:antialiased;
+    }
+    .dynamic-island {
+      position:absolute; top:14px; left:50%; transform:translateX(-50%);
+      width:100px; height:22px; background:#000; border-radius:20px; z-index:50;
+      display:flex; align-items:center; justify-content:flex-end; padding-right:9px;
+    }
+    .camera-lens { width:8px; height:8px; border-radius:50%; background:#0B0E14; border:1.5px solid #1C2333; }
+    .ios-push-notification {
+      position:absolute; top:42px; left:10px; right:10px;
+      background:rgba(255,255,255,0.98); backdrop-filter:blur(20px);
+      border-radius:18px; padding:10px 12px;
+      box-shadow:0 12px 32px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.08);
+      z-index:45; transform:translateY(-130%); opacity:0;
+      transition:transform 0.35s cubic-bezier(0.16,1,0.3,1), opacity 0.3s ease;
+    }
+    .ios-push-notification.active { transform:translateY(0); opacity:1; }
+    .security-modal-overlay {
+      position:absolute; inset:0; background:rgba(15,23,42,0.65);
+      backdrop-filter:blur(3px); z-index:40;
+      display:flex; align-items:flex-end; opacity:0; pointer-events:none;
+      transition:opacity 0.2s ease;
+    }
+    .security-modal-overlay.active { opacity:1; pointer-events:auto; }
+    .security-bottom-sheet {
+      width:100%; background:#FFF; border-radius:24px 24px 0 0;
+      padding:16px 18px 20px;
+      box-shadow:0 -10px 40px rgba(0,0,0,0.15);
+      transform:translateY(100%);
+      transition:transform 0.3s cubic-bezier(0.16,1,0.3,1);
+    }
+    .security-modal-overlay.active .security-bottom-sheet { transform:translateY(0); }
+    .numpad-key { transition:background-color 0.12s ease, transform 0.08s ease; cursor:pointer; }
+    .numpad-key:active { background-color:#EDE9FE !important; transform:scale(0.95); }
+
+    /* ──── COACHMARK SYSTEM ──── */
+    #cm-backdrop {
+      position: fixed; inset: 0; z-index: 9000;
+      background: rgba(5, 10, 28, 0.0);
+      pointer-events: none;
+      transition: background 0.3s ease;
+    }
+    #cm-backdrop.active { background: rgba(5, 10, 28, 0.55); pointer-events: auto; }
+
+    /* Spotlight ring around target */
+    #cm-ring {
+      position: fixed; z-index: 9001; border-radius: 14px;
+      border: 2.5px solid #6366F1;
+      box-shadow: 0 0 0 4px rgba(99,102,241,0.18), 0 0 24px rgba(99,102,241,0.35);
+      pointer-events: none; display: none;
+      transition: all 0.35s cubic-bezier(0.22,1,0.36,1);
+    }
+    @keyframes ringPulse {
+      0%,100% { box-shadow: 0 0 0 4px rgba(99,102,241,0.18), 0 0 20px rgba(99,102,241,0.3); }
+      50%      { box-shadow: 0 0 0 7px rgba(99,102,241,0.10), 0 0 32px rgba(99,102,241,0.5); }
+    }
+    #cm-ring.show { display: block; animation: ringPulse 1.8s ease infinite; }
+
+    /* Tooltip bubble */
+    #cm-tip {
+      position: fixed; z-index: 9100;
+      background: #18181B; color: #fff;
+      border-radius: 14px; padding: 12px 16px;
+      max-width: 240px; min-width: 190px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.28), 0 0 0 1px rgba(255,255,255,0.07);
+      font-family: 'Inter', sans-serif;
+      display: none;
+      transition: all 0.35s cubic-bezier(0.22,1,0.36,1);
+      opacity: 0; transform: translateY(6px);
+    }
+    #cm-tip.show { display: block; opacity: 1; transform: translateY(0); }
+
+    /* Arrow on tip */
+    #cm-tip::after {
+      content:''; position:absolute;
+      width:10px; height:10px;
+      background: #18181B;
+      transform: rotate(45deg);
+    }
+    #cm-tip.arrow-up::after    { bottom:-5px; left:50%; margin-left:-5px; }
+    #cm-tip.arrow-down::after  { top:-5px; left:50%; margin-left:-5px; }
+    #cm-tip.arrow-left::after  { right:-5px; top:20px; }
+    #cm-tip.arrow-right::after { left:-5px; top:20px; }
+
+    /* Step label */
+    .cm-step-lbl { font-size:9px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#A78BFA; font-family:'JetBrains Mono',monospace; margin-bottom:5px; }
+    .cm-title { font-size:13px; font-weight:700; line-height:1.3; margin-bottom:4px; }
+    .cm-body  { font-size:11px; line-height:1.55; color:#D1D5DB; }
+    .cm-nav   { display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
+    .cm-btn-skip { font-size:10px; color:#6B7280; cursor:pointer; padding:4px 0; font-family:'JetBrains Mono',monospace; }
+    .cm-btn-skip:hover { color:#9CA3AF; }
+    .cm-next  {
+      background: #4F46E5; color:#fff; border:none; border-radius:8px;
+      padding: 6px 14px; font-size:11px; font-weight:700; cursor:pointer;
+      transition: background 0.15s ease; font-family:'Inter',sans-serif;
+    }
+    .cm-next:hover { background:#4338CA; }
+    .cm-dots { display:flex; gap:5px; align-items:center; }
+    .cm-dot { width:5px; height:5px; border-radius:50%; background:#3F3F46; }
+    .cm-dot.on { background:#6366F1; width:14px; border-radius:3px; }
+  </style>
+</head>
+<body class="p-3 md:p-6 flex flex-col items-center">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- COACHMARK DOM -->
+  <div id="cm-backdrop"></div>
+  <div id="cm-ring"></div>
+  <div id="cm-tip">
+    <div class="cm-step-lbl" id="cm-lbl">Step 1 of 6</div>
+    <div class="cm-title" id="cm-title"></div>
+    <div class="cm-body"  id="cm-body"></div>
+    <div class="cm-nav">
+      <span class="cm-btn-skip" onclick="cmClose()">Skip tour</span>
+      <div class="cm-dots" id="cm-dots"></div>
+      <button class="cm-next" id="cm-next-btn" onclick="cmNext()">Next</button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="w-full max-w-7xl mb-5">
+    <header class="bg-white border border-slate-200/80 rounded-2xl p-4 md:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm shrink-0">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-mono font-bold tracking-widest uppercase text-indigo-600">FRAUDGUARD AI SENTINEL</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <i data-lucide="smartphone" class="w-3 h-3 text-indigo-600"></i> INTERCEPTION STUDIO
+            </span>
+          </div>
+          <h1 class="text-lg md:text-xl font-bold tracking-tight text-slate-900 mt-0.5">Live UPI Payment Interception &amp; Campaign Detection Studio</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <a href="index.html" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold font-mono flex items-center gap-1.5 transition-all shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Radar
+        </a>
+        <button onclick="cmStart()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold font-mono flex items-center gap-1.5 border border-indigo-200 transition-all">
+          <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> Simulator Tour
+        </button>
+        <button onclick="triggerSafeDemo()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold font-mono border border-emerald-200 flex items-center gap-1.5 transition-all shadow-sm">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Safe Demo
+        </button>
+        <button onclick="triggerFraudDemo()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold font-mono border border-rose-200 flex items-center gap-1.5 transition-all shadow-sm">
+          <i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-rose-600"></i> Intercept Demo
+        </button>
+        <a href="http://localhost:8088/docs" target="_blank" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold font-mono flex items-center gap-1.5 transition-all">
+          <i data-lucide="code" class="w-3.5 h-3.5 text-slate-600"></i> API Docs
+        </a>
+        <a href="ARCHITECTURE.md" target="_blank" class="hidden xl:flex px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold font-mono items-center gap-1.5 transition-all">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-600"></i> Architecture
+        </a>
+      </div>
+    </header>
+  </div>
+
+  <!-- PHONES CANVAS -->
+  <main class="w-full max-w-7xl">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 justify-items-center">
+
+      <!-- PHONE 1: VICTIM -->
+      <div class="flex flex-col items-center space-y-3">
+        <div class="flex items-center gap-1.5 font-mono text-[11px] font-bold px-3.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+          USER 1 — TARGET VICTIM (Rajesh V.)
+        </div>
+        <div class="iphone-pro">
+          <div class="dynamic-island"><div class="camera-lens"></div></div>
+          <div class="iphone-screen bg-[#F8F9FB]">
+            <!-- Status Bar -->
+            <div class="h-10 pt-3 px-5 flex items-center justify-between text-[11px] font-semibold text-gray-900 z-30 shrink-0">
+              <span>10:45</span>
+              <div class="flex items-center gap-1 text-[10px]">
+                <i data-lucide="signal" class="w-3 h-3"></i><i data-lucide="wifi" class="w-3 h-3"></i><i data-lucide="battery" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+            <!-- PhonePe Header -->
+            <div class="bg-[#5F259F] text-white py-2 px-3.5 shadow-sm shrink-0">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-full bg-white/20 border border-white/30 flex items-center justify-center font-bold text-xs">RV</div>
+                  <div>
+                    <div class="flex items-center gap-1">
+                      <span class="text-[11px] font-bold">Rajesh Varma</span>
+                      <span class="px-1 text-[8px] font-mono bg-white/20 rounded font-semibold">SBIN</span>
+                    </div>
+                    <p class="text-[9px] text-purple-200 font-mono">rajesh@oksbi</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 text-white/90">
+                  <div class="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center"><i data-lucide="bell" class="w-3 h-3"></i></div>
+                </div>
+              </div>
+            </div>
+            <!-- Body -->
+            <div class="flex-1 p-3 flex flex-col justify-between overflow-hidden">
+              <!-- Payee Selector -->
+              <div id="el-payee" class="bg-white rounded-xl p-2.5 border border-gray-200/80 shadow-sm space-y-1.5 shrink-0">
+                <div class="flex items-center justify-between">
+                  <span class="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-wider">Select Payee</span>
+                  <span class="text-[9px] font-mono text-purple-700 font-semibold">UPI Direct</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div onclick="selectPayee('priya')" id="payee-card-priya" class="p-1.5 rounded-lg border-2 border-emerald-500 bg-emerald-50/40 flex items-center gap-2 cursor-pointer transition-all">
+                    <div class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">PM</div>
+                    <div class="min-w-0">
+                      <div class="text-[10px] font-bold text-gray-900 truncate">Priya Mohan</div>
+                      <div class="text-[8px] text-emerald-700 font-mono font-semibold">SAFE CONTACT</div>
+                    </div>
+                  </div>
+                  <div onclick="selectPayee('scammer')" id="payee-card-scammer" class="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center gap-2 cursor-pointer transition-all">
+                    <div class="w-6 h-6 rounded-full bg-rose-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">RK</div>
+                    <div class="min-w-0">
+                      <div class="text-[10px] font-bold text-gray-900 truncate">Rahul Kumar</div>
+                      <div class="text-[8px] text-rose-600 font-mono font-semibold">FLAGGED MULE</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- Amount -->
+              <div id="el-amount" class="bg-white rounded-xl py-2 px-3 border border-gray-200/80 shadow-sm text-center shrink-0">
+                <span class="text-[9px] font-mono font-semibold text-gray-400 uppercase">Transfer Amount</span>
+                <div class="text-2xl font-extrabold font-mono text-gray-900 tracking-tight flex items-center justify-center gap-0.5">
+                  <span class="text-base text-gray-400 font-normal">₹</span>
+                  <span id="victim-amount-val">49,000</span>
+                </div>
+                <div class="text-[8.5px] text-gray-400 font-medium" id="victim-amount-context">Campaign #024 range: ₹40,000 – ₹60,000</div>
+              </div>
+              <!-- Numpad -->
+              <div id="el-numpad" class="grid grid-cols-3 gap-1 text-center font-bold text-xs text-gray-800 shrink-0">
+                <button onclick="keyPress('1')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">1</button>
+                <button onclick="keyPress('2')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">2</button>
+                <button onclick="keyPress('3')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">3</button>
+                <button onclick="keyPress('4')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">4</button>
+                <button onclick="keyPress('5')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">5</button>
+                <button onclick="keyPress('6')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">6</button>
+                <button onclick="keyPress('7')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">7</button>
+                <button onclick="keyPress('8')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">8</button>
+                <button onclick="keyPress('9')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">9</button>
+                <button onclick="clearKeys()" class="numpad-key py-2 bg-slate-100 rounded-lg text-gray-500 font-mono text-[10px]">C</button>
+                <button onclick="keyPress('0')" class="numpad-key py-2 bg-white rounded-lg shadow-sm border border-gray-200/80">0</button>
+                <button onclick="backspaceKey()" class="numpad-key py-2 bg-slate-100 rounded-lg text-gray-500 flex items-center justify-center">
+                  <i data-lucide="delete" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <!-- Pay Button -->
+              <button onclick="handleVictimPayAction()" id="el-pay-btn" class="w-full py-2.5 rounded-xl bg-[#5F259F] hover:bg-[#4E1E82] text-white font-bold text-[11px] shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="lock" class="w-3 h-3"></i>
+                <span>PAY ₹<span id="btn-victim-amount-text">49,000</span> VIA UPI</span>
+              </button>
+            </div>
+            <!-- Bottom Nav -->
+            <div class="h-10 bg-white border-t border-gray-100 px-5 flex items-center justify-between text-[9px] text-gray-400 font-semibold z-30 shrink-0">
+              <div class="flex flex-col items-center text-[#5F259F] font-bold"><i data-lucide="home" class="w-3.5 h-3.5"></i>Home</div>
+              <div class="flex flex-col items-center"><i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>Transfers</div>
+              <div class="flex flex-col items-center"><i data-lucide="history" class="w-3.5 h-3.5"></i>History</div>
+              <div class="flex flex-col items-center"><i data-lucide="user" class="w-3.5 h-3.5"></i>Profile</div>
+            </div>
+            <!-- Security Overlay -->
+            <div class="security-modal-overlay" id="victim-security-overlay">
+              <div class="security-bottom-sheet space-y-2.5" id="el-security-sheet">
+                <div class="w-8 h-1 bg-gray-200 rounded-full mx-auto mb-1"></div>
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-[11px] font-extrabold text-gray-900">Fraud Sentinel: Transfer Blocked</h4>
+                    <p class="text-[9px] text-gray-500 font-mono">Campaign #024 Match · 96.4% Confidence</p>
+                  </div>
+                </div>
+                <div class="p-2.5 bg-rose-50 rounded-lg border border-rose-200 space-y-1.5">
+                  <p class="text-[10px] text-rose-900 font-semibold">Why was this blocked?</p>
+                  <div class="space-y-1 text-[9px] text-rose-800 font-mono">
+                    <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0"></span>Rahul Kumar received money from 4 other victims today</div>
+                    <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0"></span>Funds hop offshore in under 45 seconds</div>
+                    <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0"></span>Amount matches campaign pattern (₹40k–₹60k)</div>
+                  </div>
+                </div>
+                <div class="text-[8px] font-mono text-center text-gray-400">Your money has NOT left your account.</div>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <button onclick="dismissVictimSecurityWarning()" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded-lg transition-all">
+                    Got it — Keep My Money Safe
+                  </button>
+                  <button onclick="viewSecurityProof()" class="px-2.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-[10px] font-semibold rounded-lg font-mono">
+                    Audit
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- PHONE 2: PRIYA — SAFE RECIPIENT -->
+      <div class="flex flex-col items-center space-y-3">
+        <div class="flex items-center gap-1.5 font-mono text-[11px] font-bold px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          USER 2 — SAFE RECIPIENT (Priya M.)
+        </div>
+        <div class="iphone-pro">
+          <div class="dynamic-island"><div class="camera-lens"></div></div>
+          <div class="iphone-screen bg-[#F8F9FB]">
+            <div class="h-10 pt-3 px-5 flex items-center justify-between text-[11px] font-semibold text-gray-900 z-30 shrink-0">
+              <span>10:45</span>
+              <div class="flex items-center gap-1 text-[10px]">
+                <i data-lucide="signal" class="w-3 h-3"></i><i data-lucide="wifi" class="w-3 h-3"></i><i data-lucide="battery" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+            <!-- Push notification -->
+            <div class="ios-push-notification" id="priya-push-toast">
+              <div class="flex items-start gap-2">
+                <div class="w-6 h-6 rounded-md bg-[#5F259F] text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">₹</div>
+                <div class="flex-1">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[9px] font-bold text-gray-900 font-mono">PHONEPE · JUST NOW</span>
+                    <span class="text-[8px] text-gray-400 font-mono">UPI</span>
+                  </div>
+                  <p class="text-[10px] font-semibold text-gray-900 mt-0.5">₹<span id="priya-push-amount">500.00</span> received from Rajesh Varma</p>
+                  <p class="text-[8px] text-gray-500 font-mono">SBI Account ···· 4021 credited</p>
+                </div>
+              </div>
+            </div>
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-800 text-white py-2 px-3.5 shadow-sm shrink-0">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-full bg-white/20 border border-white/30 flex items-center justify-center font-bold text-xs">PM</div>
+                  <div>
+                    <div class="flex items-center gap-1"><span class="text-[11px] font-bold">Priya Mohan</span><span class="px-1 text-[8px] font-mono bg-white/20 rounded font-semibold">VERIFIED</span></div>
+                    <p class="text-[9px] text-emerald-200 font-mono">priya@oksbi</p>
+                  </div>
+                </div>
+                <div class="bg-white/10 px-1.5 py-0.5 rounded text-[8px] font-mono font-bold">KYC OK</div>
+              </div>
+            </div>
+            <div class="flex-1 p-3 flex flex-col justify-between overflow-hidden">
+              <div id="el-priya-balance" class="bg-white rounded-xl p-3 border border-gray-200/80 shadow-sm shrink-0">
+                <div class="flex items-center justify-between text-[9px] font-mono text-gray-400 uppercase mb-0.5"><span>Available Balance</span><span class="text-emerald-700 font-bold">Primary</span></div>
+                <div class="text-xl font-extrabold font-mono text-gray-900" id="priya-balance-display">₹24,500.00</div>
+                <div class="text-[9px] text-emerald-600 font-semibold flex items-center gap-1 pt-1">
+                  <i data-lucide="check-circle-2" class="w-3 h-3"></i><span>Zero Suspicious Risk Flags</span>
+                </div>
+              </div>
+              <div id="priya-success-card" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 space-y-1 shrink-0">
+                <div class="flex items-center justify-between">
+                  <span class="text-[9px] font-mono font-bold text-emerald-900 uppercase flex items-center gap-1"><i data-lucide="arrow-down-left" class="w-3 h-3 text-emerald-600"></i> Direct Credit</span>
+                  <span class="text-[8px] font-mono text-emerald-700 font-bold">SUCCESS</span>
+                </div>
+                <div class="text-base font-bold font-mono text-emerald-900" id="priya-credited-text">+ ₹500.00 Credited</div>
+                <p class="text-[9px] text-emerald-700">Clean transfer — zero fraud flags raised.</p>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border border-gray-200/80 shadow-sm shrink-0">
+                <span class="text-[9px] font-mono font-bold text-gray-400 uppercase">Recent Activity</span>
+                <div class="mt-1.5 space-y-1.5 font-mono text-[9px]">
+                  <div class="flex justify-between pb-1 border-b border-gray-100"><div><div class="font-bold text-gray-800">Blinkit Bangalore</div><div class="text-[8px] text-gray-400">10:12 AM · UPI</div></div><span class="font-bold text-gray-800">- ₹420</span></div>
+                  <div class="flex justify-between"><div><div class="font-bold text-gray-800">Salary Deposit</div><div class="text-[8px] text-gray-400">1st Aug · Infosys</div></div><span class="font-bold text-emerald-600">+ ₹72,000</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="h-10 bg-white border-t border-gray-100 px-5 flex items-center justify-between text-[9px] text-gray-400 font-semibold z-30 shrink-0">
+              <div class="flex flex-col items-center text-emerald-700 font-bold"><i data-lucide="home" class="w-3.5 h-3.5"></i>Home</div>
+              <div class="flex flex-col items-center"><i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>Transfers</div>
+              <div class="flex flex-col items-center"><i data-lucide="history" class="w-3.5 h-3.5"></i>History</div>
+              <div class="flex flex-col items-center"><i data-lucide="user" class="w-3.5 h-3.5"></i>Profile</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- PHONE 3: SCAMMER / MULE -->
+      <div class="flex flex-col items-center space-y-3">
+        <div class="flex items-center gap-1.5 font-mono text-[11px] font-bold px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          USER 3 — SCAMMER NODE (Rahul K. / Mule)
+        </div>
+        <div class="iphone-pro">
+          <div class="dynamic-island"><div class="camera-lens"></div></div>
+          <div class="iphone-screen bg-[#F8F9FB]">
+            <div class="h-10 pt-3 px-5 flex items-center justify-between text-[11px] font-semibold text-gray-900 z-30 shrink-0">
+              <span>10:45</span>
+              <div class="flex items-center gap-1 text-[10px]">
+                <i data-lucide="shield-alert" class="w-3 h-3 text-rose-500"></i><i data-lucide="wifi" class="w-3 h-3"></i><i data-lucide="battery" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+            <!-- Scammer push blocked -->
+            <div class="ios-push-notification" id="scammer-push-toast">
+              <div class="flex items-start gap-2">
+                <div class="w-6 h-6 rounded-md bg-rose-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5"><i data-lucide="ban" class="w-3 h-3"></i></div>
+                <div class="flex-1">
+                  <div class="flex items-center justify-between"><span class="text-[9px] font-bold text-rose-700 font-mono">SETTLEMENT FROZEN</span><span class="text-[8px] text-gray-400 font-mono">NOW</span></div>
+                  <p class="text-[10px] font-semibold text-gray-900 mt-0.5">₹49,000 blocked by FraudGuard Sentinel</p>
+                  <p class="text-[8px] text-rose-600 font-mono">MULE001 account restricted</p>
+                </div>
+              </div>
+            </div>
+            <div class="bg-gradient-to-r from-gray-900 to-slate-900 text-white py-2 px-3.5 shadow-sm shrink-0">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-full bg-rose-500/20 border border-rose-500/30 flex items-center justify-center font-bold text-xs text-rose-400">RK</div>
+                  <div>
+                    <div class="flex items-center gap-1"><span class="text-[11px] font-bold">Rahul Kumar</span><span class="px-1 text-[8px] font-mono bg-rose-500/30 text-rose-300 rounded font-bold">MULE001</span></div>
+                    <p class="text-[9px] text-gray-400 font-mono">rahul.kumar@ybl</p>
+                  </div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">FLAGGED</span>
+              </div>
+            </div>
+            <div class="flex-1 p-3 flex flex-col justify-between overflow-hidden">
+              <div id="el-mule-pool" class="bg-white rounded-xl p-3 border border-gray-200/80 shadow-sm shrink-0">
+                <div class="flex items-center justify-between text-[9px] font-mono text-gray-400 uppercase mb-0.5"><span>Mule Layering Pool</span><span class="text-rose-600 font-bold">Campaign #024</span></div>
+                <div class="text-xl font-extrabold font-mono text-gray-900">₹2,47,800.00</div>
+                <div class="text-[9px] text-amber-600 font-mono font-medium flex items-center gap-1 pt-0.5">
+                  <i data-lucide="refresh-cw" class="w-3 h-3 animate-spin"></i><span>Routing → FOREIGN001 (SWIFT Zurich)</span>
+                </div>
+              </div>
+              <div id="scammer-blocked-card" class="hidden bg-rose-50 border border-rose-500/80 rounded-xl p-2.5 shrink-0">
+                <div class="flex items-center gap-1.5 text-rose-800 font-bold text-[10px] mb-1">
+                  <i data-lucide="shield-x" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i> TRANSFER INTERCEPTED
+                </div>
+                <p class="text-[9px] text-rose-900">₹49,000 from Rajesh Varma held in escrow — never reached this account.</p>
+                <div class="text-[8px] font-mono bg-white mt-1.5 p-1 rounded border border-rose-200 text-rose-700">PRE_DEBIT_BLOCK · CLUSTER: 5 Victims · Campaign #024</div>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border border-gray-200/80 shadow-sm shrink-0">
+                <span class="text-[9px] font-mono font-bold text-gray-400 uppercase">Siphoned Inflows (24H)</span>
+                <div class="mt-1.5 space-y-1 font-mono text-[9px]">
+                  <div class="flex justify-between pb-1 border-b border-gray-100"><div><div class="font-bold text-gray-800">Victim A (BLR)</div><div class="text-[8px] text-gray-400">10:05 AM · Hop 45s</div></div><span class="font-bold text-rose-600">+ ₹50,000</span></div>
+                  <div class="flex justify-between"><div><div class="font-bold text-gray-800">Victim B (BLR)</div><div class="text-[8px] text-gray-400">10:17 AM · Hop 40s</div></div><span class="font-bold text-rose-600">+ ₹48,500</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="h-10 bg-white border-t border-gray-100 px-5 flex items-center justify-between text-[9px] text-gray-400 font-semibold z-30 shrink-0">
+              <div class="flex flex-col items-center text-gray-900 font-bold"><i data-lucide="layers" class="w-3.5 h-3.5"></i>Pool</div>
+              <div class="flex flex-col items-center"><i data-lucide="git-merge" class="w-3.5 h-3.5"></i>Hops</div>
+              <div class="flex flex-col items-center"><i data-lucide="globe" class="w-3.5 h-3.5"></i>Offshore</div>
+              <div class="flex flex-col items-center"><i data-lucide="shield" class="w-3.5 h-3.5"></i>Audit</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    lucide.createIcons();
+    let selectedPayee = 'scammer';
+    let inputAmount = '49000';
+    const fraudBroadcast = new BroadcastChannel('fraudguard-alerts');
+
+    function selectPayee(type) {
+      selectedPayee = type;
+      const cp = document.getElementById('payee-card-priya');
+      const cs = document.getElementById('payee-card-scammer');
+      if (type === 'priya') {
+        cp.className = 'p-1.5 rounded-lg border-2 border-emerald-500 bg-emerald-50/40 flex items-center gap-2 cursor-pointer transition-all';
+        cs.className = 'p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center gap-2 cursor-pointer transition-all';
+        inputAmount = '500';
+        document.getElementById('victim-amount-context').textContent = 'Normal peer-to-peer baseline transfer';
+      } else {
+        cs.className = 'p-1.5 rounded-lg border-2 border-rose-500 bg-rose-50/40 flex items-center gap-2 cursor-pointer transition-all';
+        cp.className = 'p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center gap-2 cursor-pointer transition-all';
+        inputAmount = '49000';
+        document.getElementById('victim-amount-context').textContent = 'Campaign #024 range: \u20B940,000 \u2013 \u20B960,000';
+      }
+      updateAmountDisplays(); resetAllOverlays();
+    }
+    function keyPress(d) {
+      if (['0','49000','500'].includes(inputAmount)) inputAmount = d;
+      else if (inputAmount.length < 6) inputAmount += d;
+      updateAmountDisplays();
+    }
+    function clearKeys() { inputAmount='0'; updateAmountDisplays(); }
+    function backspaceKey() { inputAmount = inputAmount.length>1 ? inputAmount.slice(0,-1):'0'; updateAmountDisplays(); }
+    function updateAmountDisplays() {
+      const f = Number(inputAmount).toLocaleString('en-IN');
+      document.getElementById('victim-amount-val').textContent = f;
+      document.getElementById('btn-victim-amount-text').textContent = f;
+    }
+    function resetAllOverlays() {
+      document.getElementById('victim-security-overlay').classList.remove('active');
+      document.getElementById('priya-push-toast').classList.remove('active');
+      document.getElementById('priya-success-card').classList.add('hidden');
+      document.getElementById('scammer-push-toast').classList.remove('active');
+      document.getElementById('scammer-blocked-card').classList.add('hidden');
+    }
+    function showToast(type, text) {
+      const c = document.getElementById('toast-container'), t = document.createElement('div');
+      const bg = type==='error'?'bg-rose-600':type==='success'?'bg-emerald-600':'bg-indigo-600';
+      t.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-mono font-medium flex items-center gap-2 pointer-events-auto transition-all transform duration-300 translate-y-2 opacity-0`;
+      t.innerHTML = `<span>${text}</span>`; c.appendChild(t);
+      setTimeout(()=>t.classList.remove('translate-y-2','opacity-0'),10);
+      setTimeout(()=>{t.classList.add('opacity-0','translate-y-2');setTimeout(()=>t.remove(),300);},3500);
+    }
+    function handleVictimPayAction() {
+      const n = Number(inputAmount);
+      if (selectedPayee === 'priya') {
+        resetAllOverlays();
+        document.getElementById('priya-push-amount').textContent = n.toLocaleString('en-IN')+'.00';
+        document.getElementById('priya-push-toast').classList.add('active');
+        document.getElementById('priya-success-card').classList.remove('hidden');
+        // Asynchronously submit to real FastAPI backend
+        fetch('http://localhost:8088/api/v1/transactions/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sender_id: 'user_rajesh@oksbi',
+            sender_name: 'Rajesh V. (Target)',
+            receiver_id: 'priya_m@okhdfc',
+            receiver_name: 'Priya Mohan',
+            amount: n,
+            historical_avg_amount: 1200.0,
+            transactions_last_hour: 1,
+            seconds_since_last_txn: 3600.0,
+            geo_jump_km: 0.0
+          })
+        }).catch(err => console.log('Backend offline, running in client mode'));
+
+        document.getElementById('priya-credited-text').textContent = `+ \u20B9${n.toLocaleString('en-IN')}.00 Credited`;
+        document.getElementById('priya-balance-display').textContent = `\u20B9${(24500+n).toLocaleString('en-IN')}.00`;
+        showToast('success', `Clean Transfer: \u20B9${n.toLocaleString('en-IN')} sent to Priya M.`);
+        setTimeout(()=>document.getElementById('priya-push-toast').classList.remove('active'),4000);
+      } else {
+        resetAllOverlays();
+        document.getElementById('victim-security-overlay').classList.add('active');
+        document.getElementById('scammer-push-toast').classList.add('active');
+        document.getElementById('scammer-blocked-card').classList.remove('hidden');
+        lucide.createIcons();
+        const txnRef = `TXN-${Math.floor(10000+Math.random()*90000)}`;
+        const now = new Date();
+        const timeFormatted = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+        // Asynchronously submit fraud transaction to real FastAPI backend
+        fetch('http://localhost:8088/api/v1/transactions/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sender_id: 'VICTIM_RAJESH_01',
+            sender_name: 'Rajesh V. (Target)',
+            receiver_id: 'MULE_LAYER1_001',
+            receiver_name: 'Mule Hub A (Karan M.)',
+            amount: n,
+            historical_avg_amount: 1200.0,
+            transactions_last_hour: 5,
+            seconds_since_last_txn: 25.0,
+            geo_jump_km: 420.0
+          })
+        }).catch(err => console.log('Backend offline, running in client mode'));
+
+        const payload = {
+          type: 'FRAUD_INTERCEPTED',
+          txnId: txnRef,
+          from: 'Rajesh V. (CUS1089)',
+          location: 'Bangalore',
+          amount: n,
+          beneficiary: 'BEN002',
+          muleAccount: 'ACC-MULE-002',
+          confidence: 96,
+          campaign: '#024',
+          deviation: `+${Math.round((n / 11200) * 100)}% above avg`,
+          time: `${timeFormatted} (Just Now)`,
+          timestamp: `${timeFormatted} (Live Intercept)`
+        };
+        fraudBroadcast.postMessage(payload);
+        try { localStorage.setItem('fraudguard_live_txn', JSON.stringify(payload)); } catch(e){}
+        showToast('error', `FRAUD INTERCEPTED: \u20B9${n.toLocaleString('en-IN')} captured in live queue at ${timeFormatted}!`);
+      }
+    }
+    function dismissVictimSecurityWarning() { resetAllOverlays(); showToast('info', 'Payment cancelled. Money is safe.'); }
+    function viewSecurityProof() { showToast('info', 'Graph: MULE001 \u2192 FOREIGN001 in 45s — matched Campaign #024.'); }
+    function triggerSafeDemo() { selectPayee('priya'); inputAmount='500'; updateAmountDisplays(); setTimeout(handleVictimPayAction,300); }
+    function triggerFraudDemo() { selectPayee('scammer'); inputAmount='49000'; updateAmountDisplays(); setTimeout(handleVictimPayAction,300); }
+
+    // ══════════════════════════════════════════════════════════════
+    // COACHMARK ENGINE — Simple, Accurate, Story-Driven
+    // ══════════════════════════════════════════════════════════════
+
+    // Each step: elementId, title (short), body (1-2 sentences), side ('up'|'down'), onEnter callback
+    const STEPS = [
+      {
+        el: 'el-numpad',
+        title: 'Type an amount',
+        body: 'Use the numpad to enter how much to send. Try any number.',
+        side: 'up',
+        onEnter: () => { resetAllOverlays(); selectPayee('priya'); inputAmount='0'; updateAmountDisplays(); }
+      },
+      {
+        el: 'el-amount',
+        title: 'Amount appears here',
+        body: 'As you tap numbers, the transfer amount updates live.',
+        side: 'down',
+        onEnter: () => { inputAmount='500'; updateAmountDisplays(); }
+      },
+      {
+        el: 'el-pay-btn',
+        title: 'Tap PAY to send',
+        body: 'Paying Priya Mohan (safe contact) — watch what happens on Phone 2.',
+        side: 'up',
+        onEnter: () => {}
+      },
+      {
+        el: 'el-priya-balance',
+        title: 'Payment went through!',
+        body: 'Priya received the money. No fraud flags — it\'s a verified contact with normal history.',
+        side: 'down',
+        onEnter: () => { triggerSafeDemo(); }
+      },
+      {
+        el: 'el-payee',
+        title: 'Now pay the scammer',
+        body: 'Rahul Kumar is a flagged mule account. Select him and press PAY to see what happens.',
+        side: 'down',
+        onEnter: () => { resetAllOverlays(); selectPayee('scammer'); }
+      },
+      {
+        el: 'el-pay-btn',
+        title: 'Tap PAY again',
+        body: 'Watch the fraud alert slide up — FraudGuard blocks this before your money leaves.',
+        side: 'up',
+        onEnter: () => {}
+      },
+      {
+        el: 'el-security-sheet',
+        title: 'Blocked — here\'s why',
+        body: 'Rahul got money from 4 other victims today. Funds move offshore in 45 seconds. Amount matches a known scam pattern.',
+        side: 'up',
+        onEnter: () => { triggerFraudDemo(); }
+      },
+      {
+        el: 'el-mule-pool',
+        title: 'The scammer got nothing',
+        body: 'Rs.2.47 lakh already collected — but the new Rs.49,000 is frozen. Campaign #024 is broken.',
+        side: 'down',
+        onEnter: () => {}
+      },
+    ];
+
+    let cmIdx = 0;
+    let cmOn  = false;
+
+    function cmStart() {
+      cmIdx = 0; cmOn = true;
+      buildCmDots();
+      document.getElementById('cm-backdrop').classList.add('active');
+      cmShow(cmIdx);
+    }
+
+    function buildCmDots() {
+      const d = document.getElementById('cm-dots'); d.innerHTML = '';
+      STEPS.forEach((_,i) => {
+        const s = document.createElement('div');
+        s.id = 'cm-dot-'+i; s.className = 'cm-dot'+(i===0?' on':'');
+        d.appendChild(s);
+      });
+    }
+
+    function cmShow(idx) {
+      const step = STEPS[idx];
+
+      // Run entry callback
+      if (step.onEnter) step.onEnter();
+
+      // Update dots
+      document.querySelectorAll('.cm-dot').forEach((d,i) => d.className='cm-dot'+(i===idx?' on':''));
+
+      // Fill text
+      document.getElementById('cm-lbl').textContent   = 'Step '+(idx+1)+' of '+STEPS.length;
+      document.getElementById('cm-title').textContent  = step.title;
+      document.getElementById('cm-body').textContent   = step.body;
+      document.getElementById('cm-next-btn').textContent = idx===STEPS.length-1 ? 'Done' : 'Next →';
+
+      // After a short delay (let DOM/animations settle), position elements
+      setTimeout(() => positionCm(idx), step.onEnter===triggerSafeDemo||step.onEnter===triggerFraudDemo ? 400 : 80);
+    }
+
+    function positionCm(idx) {
+      const step = STEPS[idx];
+      const target = document.getElementById(step.el);
+      if (!target) return;
+
+      // If security sheet, make overlay active
+      if (step.el === 'el-security-sheet') {
+        document.getElementById('victim-security-overlay').classList.add('active');
+      }
+
+      const rect = target.getBoundingClientRect();
+      const scrollY = window.scrollY || 0;
+      const scrollX = window.scrollX || 0;
+
+      // Position spotlight ring
+      const ring = document.getElementById('cm-ring');
+      const pad = 6;
+      ring.style.left   = (rect.left   - pad + scrollX) + 'px';
+      ring.style.top    = (rect.top    - pad + scrollY) + 'px';
+      ring.style.width  = (rect.width  + pad*2) + 'px';
+      ring.style.height = (rect.height + pad*2) + 'px';
+      ring.className = 'show';
+
+      // Position tooltip
+      const tip = document.getElementById('cm-tip');
+      tip.style.display = 'block';
+      tip.style.opacity = '0';
+      tip.style.transform = 'translateY(6px)';
+
+      // Measure tip size
+      const tw = 240, th = tip.offsetHeight || 130;
+      const vw = window.innerWidth, vh = window.innerHeight;
+
+      let tipTop, tipLeft;
+      const mid = rect.left + rect.width/2;
+
+      if (step.side === 'up') {
+        // Tip ABOVE the element (arrow points down at element)
+        tipTop  = rect.top + scrollY - th - 16;
+        tipLeft = mid - tw/2;
+        tip.className = 'arrow-up show';
+      } else {
+        // Tip BELOW the element (arrow points up at element)
+        tipTop  = rect.bottom + scrollY + 14;
+        tipLeft = mid - tw/2;
+        tip.className = 'arrow-down show';
+      }
+
+      // Clamp inside viewport
+      tipLeft = Math.max(10, Math.min(tipLeft, vw - tw - 10));
+      tipTop  = Math.max(10, tipTop);
+
+      tip.style.left = tipLeft + 'px';
+      tip.style.top  = tipTop  + 'px';
+      tip.style.width = tw + 'px';
+
+      // Scroll tip into view if needed
+      const tipAbsTop = tipTop - scrollY;
+      if (tipAbsTop < 0) window.scrollBy({ top: tipAbsTop - 20, behavior: 'smooth' });
+      if (tipAbsTop + th > vh) window.scrollBy({ top: (tipAbsTop + th - vh + 20), behavior: 'smooth' });
+
+      // Fade in
+      requestAnimationFrame(() => {
+        tip.style.opacity = '1';
+        tip.style.transform = 'translateY(0)';
+      });
+    }
+
+    function cmNext() {
+      if (!cmOn) return;
+      if (cmIdx < STEPS.length-1) {
+        cmIdx++;
+        // Hide tip briefly for transition
+        const tip = document.getElementById('cm-tip');
+        tip.style.opacity='0'; tip.style.transform='translateY(6px)';
+        setTimeout(()=>cmShow(cmIdx), 200);
+      } else {
+        cmClose();
+        showToast('success', 'Tour done! Try the buttons above to demo live.');
+      }
+    }
+
+    function cmClose() {
+      cmOn = false;
+      document.getElementById('cm-backdrop').classList.remove('active');
+      document.getElementById('cm-ring').className = '';
+      document.getElementById('cm-ring').style.display = 'none';
+      const tip = document.getElementById('cm-tip');
+      tip.style.opacity='0'; tip.style.transform='translateY(6px)';
+      setTimeout(()=>{ tip.style.display='none'; tip.className=''; }, 300);
+      if (!document.getElementById('victim-security-overlay').classList.contains('active')) {
+        resetAllOverlays();
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!cmOn) return;
+      if (e.key==='ArrowRight'||e.key==='Enter') { e.preventDefault(); cmNext(); }
+      if (e.key==='Escape') cmClose();
+    });
+    document.getElementById('cm-backdrop').addEventListener('click', e => {
+      if (e.target===document.getElementById('cm-backdrop')) cmClose();
+    });
+  </script>
+</body>
+</html>

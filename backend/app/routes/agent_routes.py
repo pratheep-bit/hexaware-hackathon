@@ -1,12 +1,15 @@
 import json
-from fastapi import APIRouter, Depends, HTTPException, Query
+import logging
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.schemas import AgentRunRequest, AgentRunResponse
+from app.schemas import AgentRunRequest
 from app.models import AgentRun
 from app.agent.core import run_agent_stream
-from app.agent.memory import get_session_messages
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
@@ -25,7 +28,7 @@ async def run_agent(request: AgentRunRequest, db: Session = Depends(get_db)):
 
 @router.get("/runs")
 def list_agent_runs(
-    session_id: str = None,
+    session_id: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
     db: Session = Depends(get_db)
@@ -40,10 +43,16 @@ def list_agent_runs(
     for r in runs:
         plan_trace = []
         tool_calls = []
-        try: plan_trace = json.loads(r.plan_trace) if r.plan_trace else []
-        except Exception: pass
-        try: tool_calls = json.loads(r.tool_calls) if r.tool_calls else []
-        except Exception: pass
+        if r.plan_trace:
+            try:
+                plan_trace = json.loads(r.plan_trace)
+            except (json.JSONDecodeError, TypeError) as e:
+                logger.warning(f"Failed to deserialize plan_trace for run {r.id}: {e}")
+        if r.tool_calls:
+            try:
+                tool_calls = json.loads(r.tool_calls)
+            except (json.JSONDecodeError, TypeError) as e:
+                logger.warning(f"Failed to deserialize tool_calls for run {r.id}: {e}")
         
         result.append({
             "id": r.id,
@@ -68,10 +77,16 @@ def get_agent_run(run_id: int, db: Session = Depends(get_db)):
     
     plan_trace = []
     tool_calls = []
-    try: plan_trace = json.loads(r.plan_trace) if r.plan_trace else []
-    except Exception: pass
-    try: tool_calls = json.loads(r.tool_calls) if r.tool_calls else []
-    except Exception: pass
+    if r.plan_trace:
+        try:
+            plan_trace = json.loads(r.plan_trace)
+        except (json.JSONDecodeError, TypeError) as e:
+            logger.warning(f"Failed to deserialize plan_trace for run {r.id}: {e}")
+    if r.tool_calls:
+        try:
+            tool_calls = json.loads(r.tool_calls)
+        except (json.JSONDecodeError, TypeError) as e:
+            logger.warning(f"Failed to deserialize tool_calls for run {r.id}: {e}")
     
     return {
         "id": r.id,
@@ -86,7 +101,3 @@ def get_agent_run(run_id: int, db: Session = Depends(get_db)):
         "execution_time_ms": r.execution_time_ms,
         "created_at": r.created_at.isoformat() if r.created_at else None
     }
-
-@router.get("/sessions/{session_id}/messages")
-def get_chat_messages(session_id: str, db: Session = Depends(get_db)):
-    return get_session_messages(db, session_id)
