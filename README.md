@@ -153,7 +153,7 @@ hexaware-hackathon/
 ### 4.1 7-Dimensional Vector Embedding & Normalization
 Incoming payments are mapped into a continuous 7-dimensional behavioral feature space $\mathbf{x} \in \mathbb{R}^7$:
 
-$$\mathbf{x} = \Big[ x_{\text{velocity}},\, x_{\text{amount\_mult}},\, x_{\Delta t}^{-1},\, x_{\text{geo\_jump}},\, x_{\text{drain\_rate}},\, x_{\text{fan\_out}},\, x_{\text{hop\_depth}} \Big]$$
+$$\mathbf{x} = \Big[ x_{\text{velocity}},\, x_{\text{amount}},\, x_{\Delta t}^{-1},\, x_{\text{geo}},\, x_{\text{drain}},\, x_{\text{fanout}},\, x_{\text{depth}} \Big]$$
 
 Normalized to unit Euclidean length ($L_2$ norm) using NumPy:
 
@@ -167,11 +167,11 @@ $$\text{Cosine Similarity}(\hat{\mathbf{x}}, \mathbf{c}_k) = \frac{\hat{\mathbf{
 ### 4.3 Composite Risk Formulation
 Combines behavioral multipliers, vector cosine distance, and NetworkX sink node proximity:
 
-$$\text{Risk Score} = 0.35 \cdot S_{\text{rules}} + 0.45 \cdot \text{CosineSim}(\hat{\mathbf{x}}, \mathbf{c}^*) + 0.20 \cdot P_{\text{sink\_proximity}}$$
+$$\text{Risk Score} = 0.35 \cdot S_{\text{rules}} + 0.45 \cdot \text{CosineSim}(\hat{\mathbf{x}}, \mathbf{c}^*) + 0.20 \cdot P_{\text{sink}}$$
 
 $$\text{Action Protocol} = \begin{cases} 
 \text{ALLOW} & \text{if } \text{Risk} < 0.70 \\ 
-\text{STEP\_UP} & \text{if } 0.70 \le \text{Risk} < 0.85 \\ 
+\text{STEP-UP} & \text{if } 0.70 \le \text{Risk} < 0.85 \\ 
 \text{BLOCK} & \text{if } \text{Risk} \ge 0.85 
 \end{cases}$$
 
