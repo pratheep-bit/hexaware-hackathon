@@ -1,5 +1,5 @@
 <p align="left">
-  <img src="logo.svg" alt="FraudGuard AI Logo" width="100" height="100" />
+  <img src="logo.png" alt="FraudGuard AI Logo" width="110" height="110" />
 </p>
 
 # FraudGuard AI
