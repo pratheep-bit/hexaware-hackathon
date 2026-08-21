@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Payments Fraud Detection Dashboard — Team BRO CODE</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background-color: #F8FAFC;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(244, 63, 94, 0.04) 0px, transparent 50%),
+        linear-gradient(to right, rgba(226, 232, 240, 0.6) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 232, 240, 0.6) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Clean Card Styles */
+    .card-white {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
+    }
+
+    .card-white:hover {
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.08), 0 4px 12px -3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Slide Viewport */
+    .slide-viewport {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 84px);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      margin-left: auto;
+      margin-right: auto;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(40px) scale(0.99);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow-y: auto;
+      padding: 1.5rem 2.5rem;
+      scrollbar-width: thin;
+      scrollbar-color: #CBD5E1 transparent;
+    }
+
+    .slide::-webkit-scrollbar {
+      width: 6px;
+    }
+    .slide::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0) scale(1);
+      z-index: 10;
+    }
+
+    .slide.prev-exit {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-40px) scale(0.99);
+    }
+
+    /* Animated pulse line */
+    .pulse-line {
+      stroke-dasharray: 6;
+      animation: dash 1.2s linear infinite;
+    }
+    @keyframes dash {
+      to {
+        stroke-dashoffset: -12;
+      }
+    }
+
+    /* Navigation button hover */
+    .nav-btn {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .nav-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px -2px rgba(79, 70, 229, 0.25);
+    }
+    .nav-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Print / PDF Export Styles */
+    @media print {
+      @page {
+        size: 16in 9in;
+        margin: 0;
+      }
+      body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #F8FAFC !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .slide-viewport {
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      .slide {
+        position: relative !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        display: flex !important;
+        padding: 2.5rem 3.5rem !important;
+        overflow: hidden !important;
+      }
+      footer, #sim-modal {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between select-none">
+
+  <!-- ========================================================================= -->
+  <!-- SLIDE VIEWPORT (7 SLIDES: START COVER -> SLIDES 1-5 -> THANK YOU & DEMO)  -->
+  <!-- ========================================================================= -->
+  <main class="slide-viewport">
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- SLIDE 1: START / COVER PAGE (TEAM BRO CODE - CENTERED)                -->
+    <!-- --------------------------------------------------------------------- -->
+    <section id="slide-1" class="slide active flex flex-col justify-between items-center text-center max-w-5xl mx-auto w-full">
+      
+      <!-- Top Team Header (Large & Centered) -->
+      <div class="flex flex-col items-center justify-center gap-2 pt-2 w-full">
+        <span class="px-4 py-1.5 rounded-full bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-widest shadow-md">
+          HEXAWARE MAVERICKS HACKATHON 2026
+        </span>
+        <h1 class="text-6xl sm:text-7xl md:text-8xl font-display font-black tracking-tight text-slate-900 leading-none mt-1">
+          BRO <span class="text-indigo-600">CODE</span>
+        </h1>
+        <div class="h-1.5 w-28 bg-gradient-to-r from-indigo-600 via-indigo-400 to-cyan-400 rounded-full mx-auto"></div>
+      </div>
+
+      <!-- Hero Title Section (Centered) -->
+      <div class="my-auto py-2 text-center space-y-3 w-full">
+        
+        <div class="space-y-2 max-w-4xl mx-auto">
+          <h2 class="text-2xl sm:text-3xl md:text-4xl font-display font-extrabold tracking-tight text-slate-900 leading-tight">
+            FraudGuard AI — <span class="text-indigo-600">Autonomous Payment Fraud Sentinel</span>
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
+            7-Signal Vector Cosine Math, NetworkX Graph Traversal &amp; Sub-Millisecond Pre-Loss CBS Interception
+          </p>
+        </div>
+
+        <!-- Team Roster Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 max-w-4xl mx-auto pt-1 font-mono text-left">
+          <div class="card-white p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-indigo-600 font-bold block uppercase">TEAM LEAD</span>
+            <span class="text-xs font-bold text-slate-900">Pratheep S</span>
+            <span class="text-[10px] text-slate-500 block">Core Architect</span>
+          </div>
+          <div class="card-white p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 font-bold block uppercase">ENGINEER</span>
+            <span class="text-xs font-bold text-slate-900">Mahilesh A</span>
+            <span class="text-[10px] text-slate-500 block">Security &amp; DPDP</span>
+          </div>
+          <div class="card-white p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 font-bold block uppercase">ENGINEER</span>
+            <span class="text-xs font-bold text-slate-900">Logithkumar K R</span>
+            <span class="text-[10px] text-slate-500 block">CBS Liens &amp; SDKs</span>
+          </div>
+          <div class="card-white p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 font-bold block uppercase">ENGINEER</span>
+            <span class="text-xs font-bold text-slate-900">Rithikeswaran M</span>
+            <span class="text-[10px] text-slate-500 block">Portals &amp; DevOps</span>
+          </div>
+        </div>
+
+        <!-- 4 Key Highlights Row (Centered) -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto pt-2 text-left font-mono">
+          
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">LATENCY SLA</span>
+            <span class="text-xs font-bold text-slate-800">&lt; 1ms Actual (&lt;85ms SLA)</span>
+          </div>
+
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">VECTOR EMBEDDING</span>
+            <span class="text-xs font-bold text-slate-800">7-Signal Cosine L2</span>
+          </div>
+
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">MULE CHAINS</span>
+            <span class="text-xs font-bold text-slate-800">NetworkX Multi-Hop</span>
+          </div>
+
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">CBS LIEN HOLD</span>
+            <span class="text-xs font-bold text-slate-800">HMAC-SHA256 Signed</span>
+          </div>
+
+        </div>
+
+        <!-- Action Button (Centered) -->
+        <div class="pt-2 flex justify-center">
+          <button onclick="goToSlide(2)" class="px-8 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm inline-flex items-center gap-2.5 shadow-lg shadow-indigo-600/30 transition-all hover:scale-105">
+            <span>Begin Presentation</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Slide 1 Bottom Banner (Centered) -->
+      <div class="card-white rounded-xl px-6 py-2.5 flex items-center justify-center gap-4 border border-slate-200 text-xs text-slate-600 font-mono text-center w-full max-w-2xl mx-auto">
+        <span class="font-bold text-indigo-700 text-sm">TEAM BRO CODE</span>
+        <span class="text-slate-300">|</span>
+        <span>Hexaware MAVERICKS HACKATHON 2026</span>
+        <span class="text-slate-300">|</span>
+        <span class="text-slate-400">Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700">Space</kbd> or <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700">→</kbd></span>
+      </div>
+
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- SLIDE 2: PROBLEM STATEMENT & EXPECTED CAPABILITIES                    -->
+    <!-- --------------------------------------------------------------------- -->
+    <section id="slide-2" class="slide flex flex-col justify-between max-w-7xl mx-auto">
+      
+      <!-- Slide Header -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-indigo-600"></i> Slide 1 — Problem Statement
+            </span>
+            <span class="text-xs text-slate-500 font-medium">Real-Time Payments Intelligence</span>
+          </div>
+          <span class="text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-0.5 rounded-full border border-emerald-200 font-semibold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sub-Second Risk Engine
+          </span>
+        </div>
+
+        <h1 class="text-2xl md:text-4xl font-display font-extrabold tracking-tight text-slate-900">
+          Real-Time Payments <span class="text-indigo-600">Fraud Detection Dashboard</span>
+        </h1>
+      </div>
+
+      <!-- 3-Way Balanced Grid: 30% Text | 40% Points | 30% Visual Representation -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-2.5 items-stretch">
+        
+        <!-- SECTION A: 30% TEXT (Problem Statement & Core Approach) -->
+        <div class="lg:col-span-4 flex flex-col gap-3">
+          
+          <!-- Problem Statement Box -->
+          <div class="card-white rounded-2xl p-4 border-l-4 border-l-rose-500 bg-gradient-to-br from-rose-50/50 via-white to-white flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
+                  <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-display font-bold text-xs uppercase tracking-wider text-rose-700">Problem Statement</h3>
+              </div>
+              <blockquote class="text-xs text-slate-700 leading-relaxed font-medium pl-1 italic">
+                "Fraudulent transactions must be detected <span class="text-rose-600 font-bold underline decoration-rose-300 underline-offset-2">within seconds</span> to prevent financial losses while minimizing customer friction. Develop a fraud detection platform capable of monitoring payment streams in real time, assigning risk scores, detecting anomalies, providing investigation tools, and offering fraud explanations."
+              </blockquote>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-rose-100 flex items-center justify-between text-[11px] font-mono text-rose-700">
+              <span class="flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3"></i> Sub-second Interception</span>
+              <span class="font-bold">Zero Loss</span>
+            </div>
+          </div>
+
+          <!-- Our Approach Box -->
+          <div class="card-white rounded-2xl p-4 border-l-4 border-l-indigo-600 bg-gradient-to-br from-indigo-50/50 via-white to-white flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold">
+                  <i data-lucide="cpu" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-display font-bold text-xs uppercase tracking-wider text-indigo-700">Our Approach</h3>
+              </div>
+              <blockquote class="text-xs text-slate-700 leading-relaxed font-medium pl-1 italic">
+                "Analyze transaction behavior, identify anomalies, detect connected fraud campaigns, trace money movement, and provide explainable warnings."
+              </blockquote>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-indigo-100 flex items-center justify-between text-[11px] font-mono text-indigo-700">
+              <span class="flex items-center gap-1"><i data-lucide="network" class="w-3 h-3"></i> Graph + AI Engine</span>
+              <span class="font-bold">Explainable</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SECTION B: 40% POINTS (Expected Capabilities) -->
+        <div class="lg:col-span-4 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="check-square" class="w-4 h-4 text-indigo-600"></i> Expected Capabilities (5 Pillars)
+            </h3>
+            <span class="text-[10px] font-mono bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded border border-indigo-200">KEY METRICS</span>
+          </div>
+
+          <div class="space-y-2 flex-1 flex flex-col justify-between">
+            
+            <!-- Point 1 -->
+            <div class="card-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between hover:border-indigo-300 transition-all">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
+                  <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                </span>
+                <div>
+                  <h4 class="font-display font-bold text-xs text-slate-900">Real-Time Monitoring</h4>
+                  <p class="text-[11px] text-slate-500">Sliding window continuous telemetry</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-bold border border-blue-200">&lt; 85ms</span>
+            </div>
+
+            <!-- Point 2 -->
+            <div class="card-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between hover:border-indigo-300 transition-all">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
+                  <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+                </span>
+                <div>
+                  <h4 class="font-display font-bold text-xs text-slate-900">Fraud Scoring</h4>
+                  <p class="text-[11px] text-slate-500">Multi-factor risk synthesis (0–100)</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-bold border border-indigo-200">99.4% Acc</span>
+            </div>
+
+            <!-- Point 3 -->
+            <div class="card-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between hover:border-amber-300 transition-all">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold shrink-0">
+                  <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+                </span>
+                <div>
+                  <h4 class="font-display font-bold text-xs text-slate-900">Anomaly Detection</h4>
+                  <p class="text-[11px] text-slate-500">Velocity, Location, Amount, Time, Drain</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-200">5 Types</span>
+            </div>
+
+            <!-- Point 4 -->
+            <div class="card-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between hover:border-rose-300 transition-all">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold shrink-0">
+                  <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                </span>
+                <div>
+                  <h4 class="font-display font-bold text-xs text-slate-900">Alert Management</h4>
+                  <p class="text-[11px] text-slate-500">Automated holds &amp; challenge triggers</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono bg-rose-50 text-rose-700 px-2 py-0.5 rounded font-bold border border-rose-200">Instant</span>
+            </div>
+
+            <!-- Point 5 -->
+            <div class="card-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between hover:border-emerald-300 transition-all">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
+                  <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
+                </span>
+                <div>
+                  <h4 class="font-display font-bold text-xs text-slate-900">Investigation Workflows</h4>
+                  <p class="text-[11px] text-slate-500">Graph traversal &amp; forensic tree audit</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-bold border border-emerald-200">NetworkX</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- SECTION C: 30% VISUAL REPRESENTATION -->
+        <div class="lg:col-span-4 card-white rounded-2xl p-4 border border-indigo-200 bg-gradient-to-b from-indigo-50/30 via-white to-slate-50 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-mono font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1">
+              <i data-lucide="layers" class="w-3 h-3"></i> VISUAL ARCHITECTURE
+            </span>
+            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
+          </div>
+
+          <!-- Visual Flow Diagram -->
+          <div class="space-y-2 relative font-mono text-xs">
+            
+            <!-- Step 1 Visual -->
+            <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+              <div class="w-8 h-8 rounded-lg bg-blue-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <div class="flex justify-between items-center text-[11px]">
+                  <span class="font-bold text-slate-900">1. Payment Stream</span>
+                  <span class="text-blue-600 text-[10px]">10k+ TPS</span>
+                </div>
+                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-1 overflow-hidden">
+                  <div class="bg-blue-500 h-full w-4/5 animate-pulse"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Down Arrow -->
+            <div class="text-center text-indigo-400 py-0.5"><i data-lucide="arrow-down" class="w-3.5 h-3.5 mx-auto"></i></div>
+
+            <!-- Step 2 Visual -->
+            <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+              <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                <i data-lucide="cpu" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <div class="flex justify-between items-center text-[11px]">
+                  <span class="font-bold text-slate-900">2. Anomaly Synthesis</span>
+                  <span class="text-amber-600 text-[10px]">5 Rules</span>
+                </div>
+                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-1 overflow-hidden">
+                  <div class="bg-amber-500 h-full w-3/4"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Down Arrow -->
+            <div class="text-center text-indigo-400 py-0.5"><i data-lucide="arrow-down" class="w-3.5 h-3.5 mx-auto"></i></div>
+
+            <!-- Step 3 Visual -->
+            <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-rose-200 shadow-sm bg-rose-50/40">
+              <div class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <div class="flex justify-between items-center text-[11px]">
+                  <span class="font-bold text-rose-800">3. Campaign Intercept</span>
+                  <span class="text-rose-600 font-bold text-[10px]">&lt; 85ms</span>
+                </div>
+                <div class="w-full bg-rose-100 h-1.5 rounded-full mt-1 overflow-hidden">
+                  <div class="bg-rose-600 h-full w-full"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="mt-2.5 pt-2 border-t border-slate-200 text-center">
+            <span class="text-[11px] font-mono text-emerald-700 font-bold flex items-center justify-center gap-1.5">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i> Continuous Real-Time Protection
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Slide 2 Bottom Banner -->
+      <div class="card-white rounded-xl px-5 py-2 flex items-center justify-between border border-slate-200 text-xs text-slate-600">
+        <div class="flex items-center gap-6">
+          <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Zero Customer Friction</span>
+          <span class="hidden md:flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-600"></i> Explainable Warnings</span>
+          <span class="hidden lg:flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5 text-amber-600"></i> Pre-Loss Intercept</span>
+        </div>
+        <button onclick="goToSlide(3)" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+          <span>Next: 5 Anomaly Types</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- SLIDE 3: TRANSACTION & LOCATION ANOMALIES                             -->
+    <!-- --------------------------------------------------------------------- -->
+    <section id="slide-3" class="slide flex flex-col justify-between max-w-7xl mx-auto">
+      
+      <!-- Slide Header -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="radar" class="w-3.5 h-3.5 text-amber-600"></i> Slide 2 — Behavioral Feature Extraction
+            </span>
+            <span class="text-xs text-slate-500 font-medium">Outlier Detection Rules</span>
+          </div>
+          <span class="text-xs text-slate-500 font-mono">5 Defined Behavioral Conditions</span>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-1">
+          <h2 class="text-2xl md:text-3xl font-display font-extrabold tracking-tight text-slate-900">
+            Detecting <span class="text-rose-600">Suspicious Transaction Behavior</span>
+          </h2>
+          <p class="text-xs text-slate-500 font-medium">Extracts behavioral features from every transaction in real time.</p>
+        </div>
+      </div>
+
+      <!-- 5 Visual Rule Cards with Icons & Zero Emojis -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 my-2">
+        
+        <!-- 1. Velocity Anomaly -->
+        <div class="card-white rounded-xl p-3.5 border border-slate-200 hover:border-indigo-300 transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                  <i data-lucide="zap" class="w-4 h-4"></i>
+                </span>
+                <h3 class="font-display font-bold text-sm text-slate-900">1. Velocity Anomaly</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-blue-50 text-blue-700 font-bold px-1.5 py-0.5 rounded">RULE #1</span>
+            </div>
+
+            <!-- Visual Meter Indicator -->
+            <div class="bg-slate-50 rounded-lg p-2 border border-slate-200 mb-2 font-mono text-[11px]">
+              <div class="flex justify-between text-slate-600 mb-1">
+                <span>Threshold: 10 / 2m</span>
+                <span class="text-rose-600 font-bold flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3"></i> 15 txns (Spike)</span>
+              </div>
+              <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden flex">
+                <div class="bg-blue-500 h-full w-2/3"></div>
+                <div class="bg-rose-500 h-full w-1/3 animate-pulse"></div>
+              </div>
+            </div>
+
+            <!-- Structured Points & Text -->
+            <div class="space-y-1 text-xs">
+              <p class="text-slate-700 font-medium"><strong>Condition:</strong> More than 10 transactions within 2 minutes</p>
+              <div class="bg-rose-50 p-1.5 rounded border border-rose-200 text-rose-800 text-[11px] font-mono flex items-center justify-between">
+                <span>15 transactions → 2 minutes</span>
+                <span class="font-bold flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> Anomaly</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-mono"><code>tx_count_120s</code></span>
+            <button onclick="simulateAnomaly('velocity')" class="px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold border border-indigo-200 flex items-center gap-1">
+              <i data-lucide="play" class="w-3 h-3"></i> Test
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Location Anomaly -->
+        <div class="card-white rounded-xl p-3.5 border border-slate-200 hover:border-amber-300 transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                  <i data-lucide="plane-takeoff" class="w-4 h-4"></i>
+                </span>
+                <h3 class="font-display font-bold text-sm text-slate-900">2. Location Anomaly</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-amber-50 text-amber-700 font-bold px-1.5 py-0.5 rounded">RULE #2</span>
+            </div>
+
+            <!-- Visual Map Vector -->
+            <div class="bg-slate-50 rounded-lg p-2 border border-slate-200 mb-2 font-mono text-[11px]">
+              <div class="flex justify-between items-center text-slate-700 mb-0.5">
+                <span class="flex items-center gap-1">Chennai <i data-lucide="arrow-right" class="w-3 h-3 text-amber-600"></i> Bengaluru</span>
+                <span class="text-rose-600 font-bold">1,380 km/h</span>
+              </div>
+              <div class="flex items-center gap-1 text-[10px] text-amber-700">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span> Exceeds flight limit (900 km/h)
+              </div>
+            </div>
+
+            <!-- Structured Points & Text -->
+            <div class="space-y-1 text-xs">
+              <p class="text-slate-700 font-medium"><strong>Condition:</strong> Travel speed between consecutive locations is &gt; 900 km/h</p>
+              <div class="bg-rose-50 p-1.5 rounded border border-rose-200 text-rose-800 text-[11px] font-mono flex items-center justify-between">
+                <span>Chennai → BLR → 15m</span>
+                <span class="font-bold flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> Anomaly</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-mono"><code>speed_kmh &gt; 900</code></span>
+            <button onclick="simulateAnomaly('location')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold border border-amber-200 flex items-center gap-1">
+              <i data-lucide="play" class="w-3 h-3"></i> Test
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Amount Anomaly -->
+        <div class="card-white rounded-xl p-3.5 border border-slate-200 hover:border-purple-300 transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
+                  <i data-lucide="trending-up" class="w-4 h-4"></i>
+                </span>
+                <h3 class="font-display font-bold text-sm text-slate-900">3. Amount Anomaly</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-purple-50 text-purple-700 font-bold px-1.5 py-0.5 rounded">RULE #3</span>
+            </div>
+
+            <!-- Visual Bar Surge -->
+            <div class="bg-slate-50 rounded-lg p-2 border border-slate-200 mb-2 font-mono text-[11px]">
+              <div class="flex justify-between text-slate-600 mb-1">
+                <span>Avg: ₹5,000</span>
+                <span class="text-purple-700 font-bold">Current: ₹5,00,000 (100x)</span>
+              </div>
+              <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden flex">
+                <div class="bg-purple-600 h-full w-full"></div>
+              </div>
+            </div>
+
+            <!-- Structured Points & Text -->
+            <div class="space-y-1 text-xs">
+              <p class="text-slate-700 font-medium"><strong>Condition:</strong> Transaction amount is ≥ 100× user's average amount</p>
+              <div class="bg-rose-50 p-1.5 rounded border border-rose-200 text-rose-800 text-[11px] font-mono flex items-center justify-between">
+                <span>Avg: ₹5,000 → Current: ₹5,00,000</span>
+                <span class="font-bold flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> Anomaly</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-mono"><code>amount_ratio &gt;= 100</code></span>
+            <button onclick="simulateAnomaly('amount')" class="px-2 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold border border-purple-200 flex items-center gap-1">
+              <i data-lucide="play" class="w-3 h-3"></i> Test
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. Time Anomaly -->
+        <div class="card-white rounded-xl p-3.5 border border-slate-200 hover:border-rose-300 transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
+                  <i data-lucide="moon" class="w-4 h-4"></i>
+                </span>
+                <h3 class="font-display font-bold text-sm text-slate-900">4. Time Anomaly</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-rose-50 text-rose-700 font-bold px-1.5 py-0.5 rounded">RULE #4</span>
+            </div>
+
+            <!-- Visual Clock Indicator -->
+            <div class="bg-slate-50 rounded-lg p-2 border border-slate-200 mb-2 font-mono text-[11px]">
+              <div class="flex justify-between items-center text-slate-700">
+                <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> 12:00 AM – 5:00 AM</span>
+                <span class="text-rose-600 font-bold">01:00 AM Nocturnal</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-0.5">High value transfer during nocturnal window</div>
+            </div>
+
+            <!-- Structured Points & Text -->
+            <div class="space-y-1 text-xs">
+              <p class="text-slate-700 font-medium"><strong>Condition:</strong> High-value transaction occurs between 12:00 AM – 5:00 AM</p>
+              <div class="bg-rose-50 p-1.5 rounded border border-rose-200 text-rose-800 text-[11px] font-mono flex items-center justify-between">
+                <span>₹1,50,000 → 1:00 AM</span>
+                <span class="font-bold flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> Anomaly</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-mono"><code>is_nocturnal_high_val</code></span>
+            <button onclick="simulateAnomaly('time')" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200 flex items-center gap-1">
+              <i data-lucide="play" class="w-3 h-3"></i> Test
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. Rapid Transfer Anomaly -->
+        <div class="card-white md:col-span-2 lg:col-span-2 rounded-xl p-3.5 border border-slate-200 hover:border-emerald-300 transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                  <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
+                </span>
+                <h3 class="font-display font-bold text-sm text-slate-900">5. Rapid Transfer Anomaly</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-emerald-50 text-emerald-700 font-bold px-1.5 py-0.5 rounded">RULE #5 (MULE DRAIN)</span>
+            </div>
+
+            <!-- Visual Outflow Drain Bar -->
+            <div class="bg-slate-50 rounded-lg p-2 border border-slate-200 mb-2 font-mono text-[11px] grid grid-cols-2 gap-2">
+              <div>
+                <span class="text-slate-500 block text-[10px]">Deposit Received:</span>
+                <span class="text-emerald-700 font-bold">₹1,00,000</span>
+              </div>
+              <div>
+                <span class="text-slate-500 block text-[10px]">Sent Out (30s):</span>
+                <span class="text-rose-600 font-bold">₹98,000 (98% drained)</span>
+              </div>
+            </div>
+
+            <!-- Structured Points & Text -->
+            <div class="space-y-1 text-xs">
+              <p class="text-slate-700 font-medium"><strong>Condition:</strong> ≥90% of received funds are transferred out within 1 minute</p>
+              <div class="bg-rose-50 p-1.5 rounded border border-rose-200 text-rose-800 text-[11px] font-mono flex items-center justify-between">
+                <span>₹1,00,000 received → ₹98,000 sent in 30 sec</span>
+                <span class="font-bold flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> Anomaly</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-mono"><code>drain_ratio &gt;= 0.90 &amp; delta_sec &lt;= 60</code></span>
+            <button onclick="simulateAnomaly('rapid')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold border border-emerald-200 flex items-center gap-1">
+              <i data-lucide="play" class="w-3 h-3"></i> Test
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Slide 3 Bottom Banner -->
+      <div class="card-white rounded-xl px-5 py-2 flex items-center justify-between border border-slate-200 text-xs text-slate-600">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+          <span class="text-slate-900 font-bold">Multi-Vector Synthesis:</span>
+          <span>Single anomalies raise alerts; <strong>correlated anomalies</strong> trigger campaign freeze.</span>
+        </div>
+        <button onclick="goToSlide(4)" class="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1">
+          <span>Next: Fraud Campaign &amp; Fingerprint</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- SLIDE 4: FRAUD CAMPAIGN & FINGERPRINT                                 -->
+    <!-- --------------------------------------------------------------------- -->
+    <section id="slide-4" class="slide flex flex-col justify-between max-w-7xl mx-auto">
+      
+      <!-- Slide Header -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-800 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="share-2" class="w-3.5 h-3.5 text-rose-600"></i> Slide 3 — Fraud Campaign &amp; Fingerprint
+            </span>
+            <span class="text-xs text-slate-500 font-medium">Graph Traversal Intelligence</span>
+          </div>
+          <span class="text-xs font-mono text-rose-700 bg-rose-50 px-3 py-0.5 rounded-full border border-rose-200 font-semibold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span> Multi-Hop Interception
+          </span>
+        </div>
+
+        <h2 class="text-2xl md:text-3xl font-display font-extrabold tracking-tight text-slate-900">
+          From Individual Anomalies <span class="text-indigo-600">to Fraud Campaigns</span>
+        </h2>
+        <p class="text-xs text-slate-600 mt-0.5 max-w-4xl">
+          A single suspicious transaction may not be enough to identify coordinated fraud. Our system looks for <strong>multiple connected anomalous transactions</strong> that follow a common pattern.
+        </p>
+      </div>
+
+      <!-- Main 3-Part Layout: Visual Mule-Chain Graph | Fingerprint Checklist | Result -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-2 items-stretch">
+        
+        <!-- Part A: Visual Interactive Mule Graph Timeline -->
+        <div class="lg:col-span-7 card-white rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Visual Graph Flow</span>
+              <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="git-merge" class="w-4 h-4 text-rose-600"></i> Example: Mule-Chain Campaign
+              </h3>
+            </div>
+            <button onclick="playMuleAnimation()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
+              <i data-lucide="play" class="w-3 h-3"></i> Replay Flow
+            </button>
+          </div>
+
+          <!-- Interactive Node Flow Timeline -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 relative overflow-hidden">
+            
+            <div class="grid grid-cols-4 gap-2 relative z-10">
+              
+              <!-- Node 1: Victim -->
+              <div class="flex flex-col items-center text-center p-2 rounded-xl bg-white border border-blue-200 shadow-sm" id="node-victim">
+                <div class="w-9 h-9 rounded-full bg-blue-100 border-2 border-blue-500 flex items-center justify-center text-blue-700 font-bold mb-1">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                </div>
+                <span class="text-[11px] font-bold text-slate-900">Victim</span>
+                <span class="text-[10px] font-mono text-slate-500">10:00 AM</span>
+                <span class="mt-0.5 text-[11px] font-mono text-blue-700 font-bold">₹50,000</span>
+              </div>
+
+              <!-- Node 2: Mule 1 -->
+              <div class="flex flex-col items-center text-center p-2 rounded-xl bg-white border border-amber-300 shadow-sm" id="node-mule1">
+                <div class="w-9 h-9 rounded-full bg-amber-100 border-2 border-amber-500 flex items-center justify-center text-amber-700 font-bold mb-1">
+                  <i data-lucide="repeat" class="w-4 h-4"></i>
+                </div>
+                <span class="text-[11px] font-bold text-amber-800">Mule 1</span>
+                <span class="text-[10px] font-mono text-slate-500">10:02 AM</span>
+                <span class="mt-0.5 text-[11px] font-mono text-amber-700 font-bold">₹48,000</span>
+              </div>
+
+              <!-- Node 3: Mule 2 -->
+              <div class="flex flex-col items-center text-center p-2 rounded-xl bg-white border border-rose-300 shadow-sm" id="node-mule2">
+                <div class="w-9 h-9 rounded-full bg-rose-100 border-2 border-rose-500 flex items-center justify-center text-rose-700 font-bold mb-1">
+                  <i data-lucide="shield-x" class="w-4 h-4"></i>
+                </div>
+                <span class="text-[11px] font-bold text-rose-800">Mule 2</span>
+                <span class="text-[10px] font-mono text-slate-500">10:04 AM</span>
+                <span class="mt-0.5 text-[11px] font-mono text-rose-700 font-bold">₹47,000</span>
+              </div>
+
+              <!-- Node 4: Sink -->
+              <div class="flex flex-col items-center text-center p-2 rounded-xl bg-white border border-red-400 shadow-sm" id="node-sink">
+                <div class="w-9 h-9 rounded-full bg-red-100 border-2 border-red-600 flex items-center justify-center text-red-700 font-bold mb-1">
+                  <i data-lucide="crosshair" class="w-4 h-4"></i>
+                </div>
+                <span class="text-[11px] font-bold text-red-700">Sink</span>
+                <span class="text-[10px] font-mono text-slate-500">Intercepted</span>
+                <span class="mt-0.5 text-[11px] font-mono text-emerald-700 font-bold flex items-center gap-0.5">
+                  FROZEN <i data-lucide="lock" class="w-3 h-3 text-emerald-700"></i>
+                </span>
+              </div>
+
+            </div>
+
+            <!-- SVG Flow Line -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none z-0" style="top: 24px;">
+              <defs>
+                <linearGradient id="gradFlow2" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#3b82f6" />
+                  <stop offset="50%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#e11d48" />
+                </linearGradient>
+              </defs>
+              <line x1="12%" y1="20" x2="38%" y2="20" stroke="url(#gradFlow2)" stroke-width="3" stroke-dasharray="5,5" class="pulse-line" />
+              <line x1="38%" y1="20" x2="63%" y2="20" stroke="url(#gradFlow2)" stroke-width="3" stroke-dasharray="5,5" class="pulse-line" />
+              <line x1="63%" y1="20" x2="88%" y2="20" stroke="url(#gradFlow2)" stroke-width="3" stroke-dasharray="5,5" class="pulse-line" />
+            </svg>
+
+          </div>
+
+          <!-- Structured timeline points -->
+          <div class="grid grid-cols-3 gap-2 text-xs font-mono mt-2.5">
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <span class="text-blue-700 font-bold block text-[10px]">10:00 AM</span>
+              <p class="text-slate-800 text-[11px] font-semibold mt-0.5">Victim sends ₹50,000 → Mule 1</p>
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <span class="text-amber-700 font-bold block text-[10px]">10:02 AM</span>
+              <p class="text-slate-800 text-[11px] font-semibold mt-0.5">Mule 1 sends ₹48,000 → Mule 2</p>
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <span class="text-rose-700 font-bold block text-[10px]">10:04 AM</span>
+              <p class="text-slate-800 text-[11px] font-semibold mt-0.5">Mule 2 sends ₹47,000 → Sink</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Part B & C: Fingerprint Checklist & Result -->
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          
+          <div class="card-white rounded-2xl p-4 border border-slate-200 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-1.5">
+                  <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                    <i data-lucide="fingerprint" class="w-4 h-4"></i>
+                  </div>
+                  <h3 class="font-display font-bold text-sm text-slate-900">Campaign Fingerprint</h3>
+                </div>
+                <span class="text-[10px] font-mono bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-bold border border-indigo-200">6 SIGNALS</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mb-2">The system identifies the following combined pattern:</p>
+
+              <!-- 6 Icon-Driven Structured Points -->
+              <div class="space-y-1 font-mono text-[11px]">
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-800">
+                  <i data-lucide="zap" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                  <span><strong>High velocity</strong></span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-800">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+                  <span>+ <strong>Large amount deviation</strong></span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-800">
+                  <i data-lucide="timer" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                  <span>+ <strong>Rapid fund movement</strong></span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-800">
+                  <i data-lucide="network" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                  <span>+ <strong>Multiple connected accounts</strong></span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-800">
+                  <i data-lucide="clock" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i>
+                  <span>+ <strong>Short time window</strong></span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-800">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                  <span>+ <strong>Consistent money-flow direction</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Result Box -->
+            <div class="mt-3 pt-2.5 border-t border-slate-200">
+              <div class="bg-rose-50 rounded-xl p-2.5 border border-rose-200">
+                <span class="text-[10px] font-mono text-rose-700 uppercase tracking-wider block font-bold">Result:</span>
+                <p class="text-[11px] font-semibold text-slate-900 leading-snug mt-0.5">
+                  Multiple connected anomalies → Common behavioral pattern → <span class="text-rose-700 font-bold">Potential Fraud Campaign</span>
+                </p>
+                <div class="mt-2 flex items-center justify-between pt-1.5 border-t border-rose-200/60 text-xs font-mono">
+                  <span class="font-bold text-rose-700 flex items-center gap-1.5">
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-600"></i> Detected Campaign: Mule-Chain Fraud
+                  </span>
+                  <span class="bg-rose-600 text-white font-bold px-2 py-0.5 rounded text-[10px]">Action: Intercept</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Slide 4 Bottom Banner -->
+      <div class="card-white rounded-xl px-5 py-2 flex items-center justify-between border border-slate-200 text-xs text-slate-600">
+        <div class="flex items-center gap-2">
+          <i data-lucide="git-branch" class="w-4 h-4 text-indigo-600"></i>
+          <span class="text-slate-900 font-bold">Graph Traversal:</span>
+          <span>Detects mule topologies across banks before funds exit into offshore sinks.</span>
+        </div>
+        <button onclick="goToSlide(5)" class="text-xs font-bold text-rose-700 hover:text-rose-800 flex items-center gap-1">
+          <span>Next: Fraud Fingerprint &amp; Matching</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- SLIDE 5: FRAUD FINGERPRINT & MATCHING                                  -->
+    <!-- --------------------------------------------------------------------- -->
+    <section id="slide-5" class="slide flex flex-col justify-between max-w-7xl mx-auto">
+      
+      <!-- Slide Header -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-purple-50 border border-purple-200 text-purple-800 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="fingerprint" class="w-3.5 h-3.5 text-purple-600"></i> Slide 4 — Fraud Fingerprint &amp; Matching
+            </span>
+            <span class="text-xs text-slate-500 font-medium">Pattern Similarity &amp; Graph Traversal</span>
+          </div>
+          <span class="text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-0.5 rounded-full border border-emerald-200 font-semibold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Vector Similarity Active
+          </span>
+        </div>
+
+        <h2 class="text-2xl md:text-3xl font-display font-extrabold tracking-tight text-slate-900">
+          How We Find <span class="text-indigo-600">Similar Fraud Transactions</span>
+        </h2>
+        <p class="text-xs text-slate-600 mt-0.5 max-w-4xl">
+          Once anomalies are detected, we combine their features to create a <strong class="text-indigo-700">Fraud Campaign Fingerprint</strong>.
+        </p>
+      </div>
+
+      <!-- 3-Column Balanced Layout: 1. Create Fingerprint | 2. Store & Match | 3. Verify with NetworkX & Result -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-2 items-stretch">
+        
+        <!-- 1. Create Fingerprint (Col 1-4) -->
+        <div class="lg:col-span-4 card-white rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-xs font-mono">1</span>
+                <h3 class="font-display font-bold text-sm text-slate-900">Create Fingerprint</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-bold border border-blue-200">7 FEATURES</span>
+            </div>
+
+            <!-- Key Features Bullet Points (40% Points) -->
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 mb-2.5">
+              <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider block mb-1 font-bold">Key Features:</span>
+              <div class="grid grid-cols-2 gap-1 text-[11px] font-mono text-slate-700">
+                <span class="flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3 text-blue-600"></i> Velocity</span>
+                <span class="flex items-center gap-1"><i data-lucide="trending-up" class="w-3 h-3 text-purple-600"></i> Amount dev</span>
+                <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3 text-amber-600"></i> Time gap</span>
+                <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-rose-600"></i> Location</span>
+                <span class="flex items-center gap-1"><i data-lucide="timer" class="w-3 h-3 text-emerald-600"></i> Rapid drain</span>
+                <span class="flex items-center gap-1"><i data-lucide="network" class="w-3 h-3 text-indigo-600"></i> Connected acc</span>
+                <span class="flex items-center gap-1 col-span-2"><i data-lucide="git-commit" class="w-3 h-3 text-slate-600"></i> Hop count (3+ nodes)</span>
+              </div>
+            </div>
+
+            <!-- Visual Numerical Vector (30% Visual) -->
+            <div class="bg-indigo-50/70 rounded-xl p-2.5 border border-indigo-200 font-mono text-xs">
+              <span class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider block mb-1">Converted Numerical Vector:</span>
+              <div class="bg-white p-2 rounded-lg border border-indigo-200 text-indigo-900 font-bold text-[11px] tracking-wide">
+                Campaign #024 → [0.92, 0.87, 0.95, 0.81, 0.94, 0.76]
+              </div>
+              <div class="grid grid-cols-6 gap-1 mt-1.5">
+                <div class="bg-indigo-200 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full w-[92%]"></div></div>
+                <div class="bg-indigo-200 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full w-[87%]"></div></div>
+                <div class="bg-indigo-200 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full w-[95%]"></div></div>
+                <div class="bg-indigo-200 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full w-[81%]"></div></div>
+                <div class="bg-indigo-200 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full w-[94%]"></div></div>
+                <div class="bg-indigo-200 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full w-[76%]"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500 italic">
+            This vector represents the campaign's unique behavioral fingerprint.
+          </div>
+        </div>
+
+        <!-- 2. Store & Match (Col 5-8) -->
+        <div class="lg:col-span-4 card-white rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs font-mono">2</span>
+                <h3 class="font-display font-bold text-sm text-slate-900">Store &amp; Match</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-200">COSINE SIMILARITY</span>
+            </div>
+
+            <p class="text-[11px] text-slate-600 mb-2">
+              Store the fingerprint with its <strong class="text-slate-900">campaign details and related transactions</strong>.
+            </p>
+
+            <!-- Visual Flow Pipeline (30% Visual) -->
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 mb-2.5 font-mono text-[11px] space-y-1.5">
+              <div class="flex items-center justify-between bg-white px-2 py-1 rounded border border-slate-200">
+                <span class="text-slate-700">New Transaction</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
+                <span class="text-blue-700 font-bold">Feature Vector</span>
+              </div>
+              <div class="flex items-center justify-between bg-white px-2 py-1 rounded border border-slate-200">
+                <span class="text-blue-700 font-bold">Feature Vector</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
+                <span class="text-amber-700 font-bold">Cosine Similarity</span>
+              </div>
+              <div class="flex items-center justify-between bg-white px-2 py-1 rounded border border-slate-200">
+                <span class="text-amber-700 font-bold">Cosine Similarity</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
+                <span class="text-indigo-700 font-bold">Stored Fingerprints</span>
+              </div>
+            </div>
+
+            <!-- Example Match Card -->
+            <div class="bg-rose-50 rounded-xl p-2.5 border border-rose-200 font-mono text-xs">
+              <span class="text-[10px] font-bold text-rose-700 uppercase tracking-wider block mb-1">Example Match:</span>
+              <div class="flex items-center justify-between text-slate-900 font-bold text-[11px]">
+                <span class="flex items-center gap-1 text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded"><i data-lucide="check" class="w-3 h-3"></i> 96% Similarity</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-rose-600"></i>
+                <span class="text-indigo-700">Campaign #024</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-rose-600"></i>
+                <span class="text-rose-700 font-bold">Potential Fraud</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+            <span>Metric: <code>cosine_sim &gt;= 0.85</code></span>
+            <span class="text-emerald-700 font-bold">Confidence: High</span>
+          </div>
+        </div>
+
+        <!-- 3. Verify with NetworkX & Result (Col 9-12) -->
+        <div class="lg:col-span-4 card-white rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-xs font-mono">3</span>
+                <h3 class="font-display font-bold text-sm text-slate-900">Verify with NetworkX</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-bold border border-purple-200">GRAPH TRAVERSAL</span>
+            </div>
+
+            <p class="text-[11px] text-slate-600 mb-2">
+              Use <strong class="text-slate-900">NetworkX Graph Traversal</strong> to trace connected transactions:
+            </p>
+
+            <!-- Visual Graph Traversal Flow (30% Visual) -->
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 mb-2.5 font-mono text-[11px]">
+              <div class="grid grid-cols-4 gap-1 text-center items-center">
+                <div class="bg-blue-100 text-blue-800 p-1 rounded font-bold">Victim</div>
+                <div class="text-slate-400 flex items-center justify-center"><i data-lucide="arrow-right" class="w-3 h-3"></i></div>
+                <div class="bg-amber-100 text-amber-800 p-1 rounded font-bold">Mule 1</div>
+                <div class="text-slate-400 flex items-center justify-center"><i data-lucide="arrow-right" class="w-3 h-3"></i></div>
+              </div>
+              <div class="grid grid-cols-4 gap-1 text-center items-center mt-1.5">
+                <div class="bg-rose-100 text-rose-800 p-1 rounded font-bold col-start-1">Mule 2</div>
+                <div class="text-slate-400 flex items-center justify-center"><i data-lucide="arrow-right" class="w-3 h-3"></i></div>
+                <div class="bg-emerald-100 text-emerald-800 p-1 rounded font-bold col-span-2 flex items-center justify-center gap-1">
+                  Sink <i data-lucide="lock" class="w-3 h-3 text-emerald-700"></i> (Frozen)
+                </div>
+              </div>
+            </div>
+
+            <!-- Result Box -->
+            <div class="bg-gradient-to-br from-indigo-50 via-white to-rose-50 rounded-xl p-3 border border-indigo-200">
+              <span class="text-[10px] font-mono text-indigo-700 uppercase tracking-wider block font-bold">Result:</span>
+              <p class="text-xs font-bold text-slate-900 leading-snug mt-0.5 font-mono">
+                Fingerprint Matching + Graph Traversal → <span class="text-rose-700">Related Fraud Transactions</span>
+              </p>
+              <div class="mt-2 flex items-center justify-between pt-1.5 border-t border-indigo-200/60 text-xs font-mono">
+                <span class="text-slate-600 font-semibold flex items-center gap-1">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i> Pre-Loss Intercept
+                </span>
+                <span class="bg-indigo-600 text-white font-bold px-2 py-0.5 rounded text-[10px]">Action: Block</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-2 border-t border-slate-100">
+            <button onclick="goToSlide(6)" class="w-full py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center gap-1.5 border border-indigo-200 transition-all">
+              <span>View Investigator Solution</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Slide 5 Bottom Banner -->
+      <div class="card-white rounded-xl px-5 py-2 flex items-center justify-between border border-slate-200 text-xs text-slate-600">
+        <div class="flex items-center gap-2">
+          <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+          <span class="text-slate-900 font-bold">Vector Fingerprint Verified:</span>
+          <span>Behavioral Anomalies → Vector Fingerprint → Cosine Similarity (96%) → NetworkX Traversal.</span>
+        </div>
+        <button onclick="goToSlide(6)" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+          <span>Next: Investigator / Admin Solution</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- SLIDE 6: INVESTIGATOR / ADMIN SOLUTION                                -->
+    <!-- --------------------------------------------------------------------- -->
+    <section id="slide-6" class="slide flex flex-col justify-between max-w-7xl mx-auto">
+      
+      <!-- Slide Header -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i> Slide 5 — Investigator / Admin Solution
+            </span>
+            <span class="text-xs text-slate-500 font-medium">Single Pane of Glass Response Studio</span>
+          </div>
+          <span class="text-xs font-mono text-indigo-700 bg-indigo-50 px-3 py-0.5 rounded-full border border-indigo-200 font-semibold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span> Incident Response Active
+          </span>
+        </div>
+
+        <h2 class="text-2xl md:text-3xl font-display font-extrabold tracking-tight text-slate-900">
+          From Detection <span class="text-indigo-600">to Action</span>
+        </h2>
+        <p class="text-xs text-slate-600 mt-0.5 max-w-4xl">
+          Our platform gives the <strong class="text-slate-900">fraud investigator / admin</strong> a single dashboard to investigate and respond to suspicious activity in real time.
+        </p>
+      </div>
+
+      <!-- 3-Column Balanced Layout: Investigate | Understand | Take Action & Result -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-2 items-stretch">
+        
+        <!-- Column 1: Investigate (Col 1-4) -->
+        <div class="lg:col-span-4 card-white rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-display font-bold text-sm text-slate-900">Investigate</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-bold border border-blue-200">FORENSICS</span>
+            </div>
+
+            <!-- Structured Points (40% Points) -->
+            <div class="space-y-1.5 font-mono text-[11px] text-slate-700 mb-2.5">
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+                <i data-lucide="activity" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                <span>View suspicious transactions &amp; risk scores</span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+                <i data-lucide="fingerprint" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+                <span>View matching fraud fingerprint</span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+                <i data-lucide="network" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                <span>Trace <strong>Victim → Mule → Sink</strong></span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+                <i data-lucide="link-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                <span>Find related / similar transactions</span>
+              </div>
+            </div>
+
+            <!-- Visual Graph Trace Pill (30% Visual) -->
+            <div class="bg-blue-50/60 rounded-xl p-2.5 border border-blue-200 text-[11px] font-mono">
+              <span class="text-[10px] font-bold text-blue-800 uppercase tracking-wider block mb-1">Live Multi-Hop Trace:</span>
+              <div class="flex items-center justify-between text-slate-800 font-bold bg-white px-2 py-1 rounded border border-blue-200">
+                <span class="text-blue-700">Victim</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
+                <span class="text-amber-700">Mule 1</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
+                <span class="text-rose-700">Mule 2</span>
+                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-400"></i>
+                <span class="text-emerald-700 flex items-center gap-0.5">Sink <i data-lucide="lock" class="w-2.5 h-2.5"></i></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+            <span>Investigation Latency</span>
+            <span class="font-mono text-blue-600 font-bold">&lt; 100ms Query</span>
+          </div>
+        </div>
+
+        <!-- Column 2: Understand (Col 5-8) -->
+        <div class="lg:col-span-4 card-white rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
+                  <i data-lucide="help-circle" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-display font-bold text-sm text-slate-900">Understand</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-200">EXPLAINABLE AI</span>
+            </div>
+
+            <!-- Structured Points (40% Points) -->
+            <div class="space-y-1.5 font-mono text-[11px] text-slate-700 mb-2.5">
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                <span>View <strong>why transaction was flagged</strong></span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+                <i data-lucide="radar" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i>
+                <span>See anomalies &amp; campaign patterns</span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-center gap-2">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                <span>View amounts, timestamps &amp; accounts</span>
+              </div>
+            </div>
+
+            <!-- Visual Explainability Tree Card (30% Visual) -->
+            <div class="bg-amber-50/60 rounded-xl p-2.5 border border-amber-200 text-[11px] font-mono space-y-1">
+              <span class="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">Decision Reasoning Tree:</span>
+              <div class="bg-white p-2 rounded border border-amber-200 space-y-1 text-slate-800">
+                <div class="flex justify-between items-center text-[10px]">
+                  <span>1. Velocity Spike (15/2m)</span>
+                  <span class="text-rose-600 font-bold">+35 Risk</span>
+                </div>
+                <div class="flex justify-between items-center text-[10px]">
+                  <span>2. Nocturnal High-Value</span>
+                  <span class="text-rose-600 font-bold">+30 Risk</span>
+                </div>
+                <div class="flex justify-between items-center text-[10px]">
+                  <span>3. Rapid Forwarding (98%)</span>
+                  <span class="text-rose-600 font-bold">+29 Risk</span>
+                </div>
+                <div class="flex justify-between items-center text-[10px] border-t border-slate-100 pt-1 font-bold">
+                  <span>Total Composite Risk</span>
+                  <span class="text-rose-700">94 / 100 (Critical)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+            <span>Audit Transparency</span>
+            <span class="font-mono text-amber-700 font-bold">100% Explainable</span>
+          </div>
+        </div>
+
+        <!-- Column 3: Take Action & Result (Col 9-12) -->
+        <div class="lg:col-span-4 card-white rounded-2xl p-4 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center font-bold">
+                  <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-display font-bold text-sm text-slate-900">Take Action</h3>
+              </div>
+              <span class="text-[10px] font-mono bg-rose-50 text-rose-700 px-2 py-0.5 rounded font-bold border border-rose-200">INTERVENTION</span>
+            </div>
+
+            <!-- 4 Action Pills Grid -->
+            <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] mb-2.5">
+              <div class="bg-amber-50 p-2 rounded-lg border border-amber-200 text-amber-900">
+                <div class="flex items-center gap-1 font-bold text-amber-800">
+                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600"></i> Warn
+                </div>
+                <span class="text-[10px] text-amber-700">Notify customer</span>
+              </div>
+
+              <div class="bg-blue-50 p-2 rounded-lg border border-blue-200 text-blue-900">
+                <div class="flex items-center gap-1 font-bold text-blue-800">
+                  <i data-lucide="pause-circle" class="w-3.5 h-3.5 text-blue-600"></i> Hold
+                </div>
+                <span class="text-[10px] text-blue-700">Temporarily hold</span>
+              </div>
+
+              <div class="bg-rose-50 p-2 rounded-lg border border-rose-200 text-rose-900">
+                <div class="flex items-center gap-1 font-bold text-rose-800">
+                  <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600"></i> Block
+                </div>
+                <span class="text-[10px] text-rose-700">Stop high risk</span>
+              </div>
+
+              <div class="bg-emerald-50 p-2 rounded-lg border border-emerald-200 text-emerald-900">
+                <div class="flex items-center gap-1 font-bold text-emerald-800">
+                  <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-emerald-600"></i> Manage
+                </div>
+                <span class="text-[10px] text-emerald-700">Track &amp; log case</span>
+              </div>
+            </div>
+
+            <!-- Result Box: DETECT -> EXPLAIN -> TRACE -> ACT -->
+            <div class="bg-gradient-to-br from-indigo-50 via-white to-emerald-50 rounded-xl p-2.5 border border-indigo-200 font-mono">
+              <span class="text-[10px] font-bold text-indigo-800 uppercase tracking-wider block mb-1">Complete Cycle Result:</span>
+              <div class="grid grid-cols-4 gap-1 text-center font-bold text-[10px]">
+                <span class="bg-blue-100 text-blue-800 py-1 rounded">DETECT</span>
+                <span class="bg-amber-100 text-amber-800 py-1 rounded">EXPLAIN</span>
+                <span class="bg-purple-100 text-purple-800 py-1 rounded">TRACE</span>
+                <span class="bg-emerald-100 text-emerald-800 py-1 rounded">ACT</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-2 border-t border-slate-100">
+            <button onclick="goToSlide(7)" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all">
+              <span>Go to Demo Session &amp; Thank You</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Slide 6 Bottom Banner -->
+      <div class="card-white rounded-xl px-5 py-2 flex items-center justify-between border border-slate-200 text-xs text-slate-600">
+        <div class="flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+          <span class="text-slate-900 font-bold">Investigation Workbench:</span>
+          <span>Single Pane of Glass for Fraud Analysts to Intercept, Trace &amp; Audit.</span>
+        </div>
+        <button onclick="goToSlide(7)" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+          <span>Next: Thank You &amp; Live Demo</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- SLIDE 7: THANK YOU & DEMO SESSION (TEAM BRO CODE - CENTERED)           -->
+    <!-- --------------------------------------------------------------------- -->
+    <section id="slide-7" class="slide flex flex-col justify-between items-center text-center max-w-5xl mx-auto w-full">
+      
+      <!-- Top Team Header (Large & Centered) -->
+      <div class="flex flex-col items-center justify-center gap-2 pt-2 w-full">
+        <span class="px-4 py-1.5 rounded-full bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-widest shadow-md">
+          HEXAWARE MAVERICKS HACKATHON 2026
+        </span>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-display font-black tracking-tight text-slate-900 leading-none mt-1">
+          TEAM <span class="text-indigo-600">BRO CODE</span>
+        </h2>
+        <div class="h-1 w-20 bg-gradient-to-r from-indigo-600 to-cyan-400 rounded-full mx-auto"></div>
+      </div>
+
+      <!-- Center Hero Thank You & Demo Launcher (Centered) -->
+      <div class="my-auto py-2 text-center space-y-3 w-full">
+        
+        <div class="space-y-2 max-w-3xl mx-auto">
+          <h1 class="text-5xl sm:text-6xl md:text-7xl font-display font-extrabold tracking-tight text-slate-900 leading-tight">
+            THANK <span class="text-indigo-600">YOU!</span>
+          </h1>
+          <p class="text-base md:text-xl text-slate-600 max-w-2xl mx-auto">
+            Ready for the <strong>Live Demo &amp; Technical Defense Session</strong>
+          </p>
+        </div>
+
+        <!-- 4 Key Value Recap Cards (Centered) -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto text-left font-mono">
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">THROUGHPUT</span>
+            <span class="text-sm font-bold text-indigo-700">12,500 TPS</span>
+          </div>
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">PRECISION</span>
+            <span class="text-sm font-bold text-emerald-700">99.4% Accurate</span>
+          </div>
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">LATENCY</span>
+            <span class="text-sm font-bold text-blue-700">&lt; 1ms Measured</span>
+          </div>
+          <div class="card-white p-3 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">GRAPH ENGINE</span>
+            <span class="text-sm font-bold text-purple-700">NetworkX Multi-Hop</span>
+          </div>
+        </div>
+
+        <!-- BIG DEMO SESSION ACTION BUTTONS (Centered) -->
+        <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-3xl mx-auto flex-wrap">
+          
+          <a href="campaign_dashboard.html" class="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs font-mono flex items-center justify-center gap-2 shadow-xl shadow-indigo-600/30 transition-all hover:scale-105">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Campaign Radar</span>
+          </a>
+
+          <a href="mobile_simulator.html" class="px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs font-mono flex items-center justify-center gap-2 shadow-lg shadow-black/20 transition-all hover:scale-105">
+            <i data-lucide="smartphone" class="w-4 h-4 text-cyan-400"></i>
+            <span>3-Phone Simulator</span>
+          </a>
+
+          <a href="faq.html" class="px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs font-mono flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all hover:scale-105">
+            <i data-lucide="help-circle" class="w-4 h-4 text-white"></i>
+            <span>Architecture FAQ</span>
+          </a>
+
+          <a href="index.html" class="px-4 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs font-mono flex items-center justify-center gap-2 border border-slate-300 shadow-sm transition-all hover:scale-105">
+            <i data-lucide="home" class="w-4 h-4 text-indigo-600"></i>
+            <span>Main Hub</span>
+          </a>
+
+        </div>
+
+      </div>
+
+      <!-- Slide 7 Bottom Banner (Centered) -->
+      <div class="card-white rounded-xl px-6 py-2.5 flex items-center justify-center gap-4 border border-slate-200 text-xs text-slate-600 font-mono text-center w-full max-w-2xl mx-auto">
+        <span class="font-bold text-indigo-700 text-sm">TEAM BRO CODE</span>
+        <span class="text-slate-300">|</span>
+        <a href="index.html" class="hover:text-indigo-600 font-semibold flex items-center gap-1">
+          <i data-lucide="home" class="w-3 h-3"></i> Main Hub
+        </a>
+        <span class="text-slate-300">|</span>
+        <button onclick="goToSlide(1)" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Restart Cover</span>
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- BOTTOM NAVIGATION TOOLBAR                                                 -->
+  <!-- ========================================================================= -->
+  <footer class="h-20 bg-white border-t border-slate-200 px-6 sm:px-10 flex items-center justify-between shadow-sm z-50">
+    
+    <!-- Left: Slide Number & Title -->
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2 font-mono">
+        <span class="text-xl font-extrabold text-indigo-600" id="slide-num-current">01</span>
+        <span class="text-slate-300 font-light text-lg">/</span>
+        <span class="text-sm font-semibold text-slate-400" id="slide-num-total">07</span>
+      </div>
+      <div class="hidden sm:block h-6 w-[1px] bg-slate-200"></div>
+      <div class="hidden sm:block">
+        <span class="text-xs font-bold text-slate-800 block" id="bottom-slide-title">Cover — Team BRO CODE</span>
+        <span class="text-[11px] text-slate-400 font-mono">FraudGuard AI Platform</span>
+      </div>
+    </div>
+
+    <!-- Center: Interactive Dot Pagination & Keyboard Hint (7 Dots) -->
+    <div class="flex flex-col items-center gap-2">
+      <!-- Dots -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="goToSlide(1)" id="dot-1" class="w-8 h-2.5 rounded-full bg-indigo-600 transition-all duration-300" title="Slide 1: Cover"></button>
+        <button onclick="goToSlide(2)" id="dot-2" class="w-2.5 h-2.5 rounded-full bg-slate-200 hover:bg-slate-300 transition-all duration-300" title="Slide 2: Problem Statement"></button>
+        <button onclick="goToSlide(3)" id="dot-3" class="w-2.5 h-2.5 rounded-full bg-slate-200 hover:bg-slate-300 transition-all duration-300" title="Slide 3: Anomalies"></button>
+        <button onclick="goToSlide(4)" id="dot-4" class="w-2.5 h-2.5 rounded-full bg-slate-200 hover:bg-slate-300 transition-all duration-300" title="Slide 4: Campaign"></button>
+        <button onclick="goToSlide(5)" id="dot-5" class="w-2.5 h-2.5 rounded-full bg-slate-200 hover:bg-slate-300 transition-all duration-300" title="Slide 5: Matching"></button>
+        <button onclick="goToSlide(6)" id="dot-6" class="w-2.5 h-2.5 rounded-full bg-slate-200 hover:bg-slate-300 transition-all duration-300" title="Slide 6: Investigator"></button>
+        <button onclick="goToSlide(7)" id="dot-7" class="w-2.5 h-2.5 rounded-full bg-slate-200 hover:bg-slate-300 transition-all duration-300" title="Slide 7: Thank You & Demo"></button>
+      </div>
+      <span class="hidden md:inline-block text-[11px] text-slate-400 font-mono">
+        Use <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-bold">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-bold">→</kbd> or <kbd class="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-bold">Space</kbd>
+      </span>
+    </div>
+
+    <!-- Right: Big Tactile Arrow Buttons -->
+    <div class="flex items-center gap-3">
+      <!-- Previous Slide Arrow Button -->
+      <button id="btn-prev" onclick="prevSlide()" class="nav-btn px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-2 border border-slate-200 shadow-sm" disabled>
+        <i data-lucide="arrow-left" class="w-4 h-4 text-indigo-600"></i>
+        <span class="hidden sm:inline">Previous</span>
+      </button>
+
+      <!-- Next Slide Arrow Button -->
+      <button id="btn-next" onclick="nextSlide()" class="nav-btn px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm">
+        <span>Next Slide</span>
+        <i data-lucide="arrow-right" class="w-4 h-4 text-indigo-200"></i>
+      </button>
+    </div>
+
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INTERACTIVE ANOMALY SIMULATOR                                      -->
+  <!-- ========================================================================= -->
+  <div id="sim-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+    <div id="sim-modal-card" class="card-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 transform scale-95 transition-all duration-300">
+      
+      <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div id="sim-icon-box" class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold">
+            <i data-lucide="play" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="sim-title" class="font-display font-bold text-base text-slate-900">Velocity Anomaly Simulator</h3>
+            <span id="sim-subtitle" class="text-xs text-slate-500 font-mono">Live Rule Testing</span>
+          </div>
+        </div>
+        <button onclick="closeSimulator()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs">✕</button>
+      </div>
+
+      <div id="sim-body" class="space-y-4 text-sm">
+        <!-- Injected via JS -->
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-mono text-slate-400">Hexaware Fraud Detection Engine</span>
+        <button onclick="closeSimulator()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs">Close Test</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT SLIDE CONTROLLER (7 SLIDES SUPPORT)                             -->
+  <!-- ========================================================================= -->
+  <script>
+    const totalSlides = 7;
+    let currentSlide = 1;
+
+    const slideTitles = {
+      1: "Cover — Team BRO CODE",
+      2: "Slide 1 — Problem Statement & Expected Capabilities",
+      3: "Slide 2 — Transaction & Location Anomalies",
+      4: "Slide 3 — Fraud Campaign & Fingerprint",
+      5: "Slide 4 — Fraud Fingerprint & Matching",
+      6: "Slide 5 — Investigator / Admin Solution",
+      7: "Thank You & Live Demo Session"
+    };
+
+    function updateUI() {
+      for (let i = 1; i <= totalSlides; i++) {
+        const slideEl = document.getElementById(`slide-${i}`);
+        const dotEl = document.getElementById(`dot-${i}`);
+
+        if (slideEl) {
+          slideEl.classList.remove('active', 'prev-exit');
+          if (i === currentSlide) {
+            slideEl.classList.add('active');
+          } else if (i < currentSlide) {
+            slideEl.classList.add('prev-exit');
+          }
+        }
+
+        if (dotEl) {
+          if (i === currentSlide) {
+            dotEl.className = "w-8 h-2.5 rounded-full bg-indigo-600 transition-all duration-300";
+          } else {
+            dotEl.className = "w-2.5 h-2.5 rounded-full bg-slate-200 hover:bg-slate-300 transition-all duration-300";
+          }
+        }
+      }
+
+      document.getElementById('slide-num-current').innerText = currentSlide.toString().padStart(2, '0');
+      document.getElementById('slide-num-total').innerText = totalSlides.toString().padStart(2, '0');
+      document.getElementById('bottom-slide-title').innerText = slideTitles[currentSlide];
+
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      btnPrev.disabled = (currentSlide === 1);
+
+      if (currentSlide === totalSlides) {
+        btnNext.innerHTML = `<span>Restart Deck</span><i data-lucide="rotate-ccw" class="w-4 h-4 text-indigo-200"></i>`;
+      } else {
+        btnNext.innerHTML = `<span>Next Slide</span><i data-lucide="arrow-right" class="w-4 h-4 text-indigo-200"></i>`;
+      }
+
+      lucide.createIcons();
+    }
+
+    function goToSlide(slideIndex) {
+      if (slideIndex < 1) slideIndex = 1;
+      if (slideIndex > totalSlides) slideIndex = 1;
+      currentSlide = slideIndex;
+      updateUI();
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides) {
+        goToSlide(currentSlide + 1);
+      } else {
+        goToSlide(1);
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 1) {
+        goToSlide(currentSlide - 1);
+      }
+    }
+
+    // Keyboard navigation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key >= '1' && e.key <= '7') {
+        goToSlide(parseInt(e.key));
+      } else if (e.key === 'Escape') {
+        closeSimulator();
+      }
+    });
+
+    // Replay Mule Animation
+    function playMuleAnimation() {
+      const nodes = ['node-victim', 'node-mule1', 'node-mule2', 'node-sink'];
+      nodes.forEach(id => {
+        const el = document.getElementById(id);
+        el.style.transition = 'all 0.3s ease';
+        el.style.transform = 'scale(1)';
+      });
+
+      nodes.forEach((id, index) => {
+        setTimeout(() => {
+          const el = document.getElementById(id);
+          el.style.transform = 'scale(1.08) translateY(-4px)';
+          el.style.boxShadow = '0 10px 25px -5px rgba(244, 63, 94, 0.3)';
+          setTimeout(() => {
+            el.style.transform = 'scale(1)';
+            el.style.boxShadow = '';
+          }, 600);
+        }, index * 400);
+      });
+    }
+
+    // Anomaly Simulators
+    function simulateAnomaly(type) {
+      const modal = document.getElementById('sim-modal');
+      const modalCard = document.getElementById('sim-modal-card');
+      const title = document.getElementById('sim-title');
+      const subtitle = document.getElementById('sim-subtitle');
+      const body = document.getElementById('sim-body');
+      const iconBox = document.getElementById('sim-icon-box');
+
+      if (type === 'velocity') {
+        title.innerText = 'Rule #1: Velocity Anomaly Tester';
+        subtitle.innerText = 'Condition: > 10 transactions in 2 minutes';
+        iconBox.innerHTML = '<i data-lucide="zap" class="w-5 h-5 text-blue-600"></i>';
+        body.innerHTML = `
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <label class="block text-xs font-mono text-slate-700 mb-2 font-semibold">Adjust Transaction Count in 2-Min Window:</label>
+            <input type="range" id="sim-vel-input" min="1" max="25" value="15" class="w-full accent-indigo-600" oninput="updateVelCalc(this.value)" />
+            <div class="flex justify-between text-xs font-mono text-slate-500 mt-1">
+              <span>1 txn (Normal)</span>
+              <span id="sim-vel-val" class="text-indigo-600 font-bold text-sm">15 transactions</span>
+              <span>25 txns (Spike)</span>
+            </div>
+          </div>
+          <div id="sim-vel-result" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono">
+            <span class="text-rose-800 font-bold flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i> ANOMALY TRIGGERED (15 > 10 Threshold)
+            </span>
+            <p class="text-slate-700 mt-1 text-[11px]">Sub-second risk score elevated to <strong>88/100</strong>. Step-up OTP triggered.</p>
+          </div>
+        `;
+      } else if (type === 'location') {
+        title.innerText = 'Rule #2: Impossible Travel Speed Tester';
+        subtitle.innerText = 'Condition: > 900 km/h calculated velocity';
+        iconBox.innerHTML = '<i data-lucide="plane-takeoff" class="w-5 h-5 text-amber-600"></i>';
+        body.innerHTML = `
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+              <div>
+                <span class="text-slate-500">Origin:</span>
+                <p class="text-slate-900 font-bold">Chennai (10:00 AM)</p>
+              </div>
+              <div>
+                <span class="text-slate-500">Destination:</span>
+                <p class="text-slate-900 font-bold">Bengaluru (10:15 AM)</p>
+              </div>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-200 text-xs font-mono">
+              <span class="text-slate-600">Distance: <strong>345 km</strong> in <strong>15 mins</strong></span>
+              <p class="text-amber-800 font-bold mt-1">Calculated Velocity: 1,380 km/h</p>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono">
+            <span class="text-rose-800 font-bold flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i> TELEPORTATION DETECTED (1,380 > 900 km/h)
+            </span>
+            <p class="text-slate-700 mt-1 text-[11px]">Commercial flight max is ~850 km/h. Transaction geo-spoofed or token hijacked.</p>
+          </div>
+        `;
+      } else if (type === 'amount') {
+        title.innerText = 'Rule #3: Amount Multiplier Tester';
+        subtitle.innerText = 'Condition: ≥ 100x user historical average';
+        iconBox.innerHTML = '<i data-lucide="trending-up" class="w-5 h-5 text-purple-600"></i>';
+        body.innerHTML = `
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs font-mono">
+            <div class="flex justify-between">
+              <span class="text-slate-500">User 30-Day Avg:</span>
+              <span class="text-slate-900 font-bold">₹5,000</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Current Transaction:</span>
+              <span class="text-purple-700 font-bold">₹5,00,000</span>
+            </div>
+            <div class="flex justify-between border-t border-slate-200 pt-2">
+              <span class="text-slate-500">Multiplier:</span>
+              <span class="text-rose-700 font-bold">100.0x Spike</span>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono">
+            <span class="text-rose-800 font-bold flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i> STATISTICAL OUTLIER ANOMALY
+            </span>
+            <p class="text-slate-700 mt-1 text-[11px]">Exceeds 4.8 standard deviations. Automatic 30-minute hold initiated.</p>
+          </div>
+        `;
+      } else if (type === 'time') {
+        title.innerText = 'Rule #4: Nocturnal High-Value Tester';
+        subtitle.innerText = 'Condition: 12:00 AM – 5:00 AM & Amount > ₹1,00,000';
+        iconBox.innerHTML = '<i data-lucide="moon" class="w-5 h-5 text-rose-600"></i>';
+        body.innerHTML = `
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs font-mono">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Transaction Time:</span>
+              <span class="text-rose-700 font-bold">01:00 AM (Nocturnal Window)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Amount Sent:</span>
+              <span class="text-slate-900 font-bold">₹1,50,000</span>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono">
+            <span class="text-rose-800 font-bold flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i> NOCTURNAL ANOMALY FLAGGED
+            </span>
+            <p class="text-slate-700 mt-1 text-[11px]">User typically inactive 11 PM – 7 AM. Biometric verification prompt requested.</p>
+          </div>
+        `;
+      } else if (type === 'rapid') {
+        title.innerText = 'Rule #5: Rapid Transfer Anomaly Tester';
+        subtitle.innerText = 'Condition: ≥ 90% received funds forwarded < 1 min';
+        iconBox.innerHTML = '<i data-lucide="arrow-right-left" class="w-5 h-5 text-emerald-600"></i>';
+        body.innerHTML = `
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs font-mono">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Incoming Deposit:</span>
+              <span class="text-emerald-700 font-bold">₹1,00,000</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Immediate Outflow:</span>
+              <span class="text-rose-700 font-bold">₹98,000 (sent in 30 sec)</span>
+            </div>
+            <div class="flex justify-between border-t border-slate-200 pt-2">
+              <span class="text-slate-500">Drain Ratio &amp; Window:</span>
+              <span class="text-amber-800 font-bold">98% Drained in 30 Seconds</span>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono">
+            <span class="text-rose-800 font-bold flex items-center gap-1.5">
+              <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600"></i> CRITICAL MONEY MULE HOP DETECTED
+            </span>
+            <p class="text-slate-700 mt-1 text-[11px]">Recipient account tagged in Mule Graph Traversal. Funds held before sink exit.</p>
+          </div>
+        `;
+      }
+
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      modalCard.classList.remove('scale-95');
+      modalCard.classList.add('scale-100');
+      lucide.createIcons();
+    }
+
+    function updateVelCalc(val) {
+      document.getElementById('sim-vel-val').innerText = `${val} transactions`;
+      const res = document.getElementById('sim-vel-result');
+      if (val > 10) {
+        res.className = "p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-mono";
+        res.innerHTML = `
+          <span class="text-rose-800 font-bold flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i> ANOMALY TRIGGERED (${val} > 10 Threshold)
+          </span>
+          <p class="text-slate-700 mt-1 text-[11px]">Sub-second risk score elevated. Step-up challenge required.</p>
+        `;
+      } else {
+        res.className = "p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-mono";
+        res.innerHTML = `
+          <span class="text-emerald-800 font-bold flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i> NORMAL VELOCITY (${val} <= 10 Threshold)
+          </span>
+          <p class="text-slate-700 mt-1 text-[11px]">Within nominal behavioral baselines.</p>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function checkUrlSlide() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const slideParam = urlParams.get('slide');
+      const hashParam = window.location.hash.replace('#', '');
+      const captureParam = urlParams.get('capture');
+      
+      if (captureParam) {
+        document.documentElement.classList.add('capture-mode');
+        const style = document.createElement('style');
+        style.innerHTML = `* { transition: none !important; animation: none !important; } .slide { transition: none !important; transform: none !important; }`;
+        document.head.appendChild(style);
+      }
+      
+      if (slideParam && parseInt(slideParam) >= 1 && parseInt(slideParam) <= totalSlides) {
+        currentSlide = parseInt(slideParam);
+      } else if (hashParam && parseInt(hashParam) >= 1 && parseInt(hashParam) <= totalSlides) {
+        currentSlide = parseInt(hashParam);
+      }
+    }
+
+    window.addEventListener('hashchange', () => {
+      checkUrlSlide();
+      updateUI();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkUrlSlide();
+      lucide.createIcons();
+      updateUI();
+    });
+  </script>
+</body>
+</html>

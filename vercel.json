@@ -1,7 +1,18 @@
 {
-  "buildCommand": null,
-  "outputDirectory": null,
-  "framework": null,
+  "version": 2,
+  "cleanUrls": true,
+  "public": true,
+  "rewrites": [
+    { "source": "/", "destination": "/frontend/index.html" },
+    { "source": "/index.html", "destination": "/frontend/index.html" },
+    { "source": "/campaign_dashboard.html", "destination": "/frontend/campaign_dashboard.html" },
+    { "source": "/mobile_simulator.html", "destination": "/frontend/mobile_simulator.html" },
+    { "source": "/slides.html", "destination": "/frontend/slides.html" },
+    { "source": "/assets/(.*)", "destination": "/frontend/assets/$1" },
+    { "source": "/logo.png", "destination": "/frontend/logo.png" },
+    { "source": "/logo.svg", "destination": "/frontend/logo.svg" },
+    { "source": "/(.*)", "destination": "/frontend/$1" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
