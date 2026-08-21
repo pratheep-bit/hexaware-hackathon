@@ -84,9 +84,8 @@ graph TD
 
 ## 3. Repository Directory Layout
 
-```
-hexaware-hackathon/
-│
+```text
+fraudguard-ai/
 ├── frontend/                             # Web Applications & Operations Hub
 │   ├── index.html                        # Main Gateway & Sentinel Operations Hub
 │   ├── campaign_dashboard.html           # Live Campaign Radar & D3 NetworkX Graph
@@ -287,4 +286,3 @@ python3 simulate_stream.py
 * **Team**: BRO CODE
 * **Event**: Hexaware MAVERICKS HACKATHON 2026
 * **License**: Apache 2.0 Open Source (see [LICENSE](LICENSE))
-

@@ -20,7 +20,7 @@ We are committed to providing a welcoming, inclusive, and harassment-free experi
 ### 2.2 Local Environment Setup
 1. Fork and clone the repository:
    ```bash
-   git clone https://github.com/hexaware-hackathon/fraudguard-ai.git
+   git clone https://github.com/pratheep-bit/fraudguard-ai.git
    cd fraudguard-ai
    ```
 
